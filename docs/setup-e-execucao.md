@@ -12,6 +12,15 @@ Para uma instalação nova, seguir as seções 1 a 8. Para o ambiente que já es
 
 ## 1. Pré-requisitos
 
+Na raiz do repositório, confira se o Compose e o motor do Docker estão disponíveis:
+
+```powershell
+docker compose version
+docker info --format '{{.ServerVersion}}'
+```
+
+O segundo comando deve mostrar a versão do servidor. No Windows, se ele mencionar o pipe `dockerDesktopLinuxEngine`, abra o Docker Desktop, aguarde o motor Linux ficar disponível e repita a verificação.
+
 - Git e acesso ao repositório.
 - Docker Desktop iniciado, com Docker Compose e containers Linux.
 - Portas locais 3000, 5173 e 5432 disponíveis.
@@ -76,6 +85,8 @@ Dentro de um container, `localhost` identifica o próprio container. Para acessa
 Preservar `.env` e chaves fora do Git. O dump do banco e suas chaves devem ter cópias de recuperação separadas e protegidas.
 
 ## 3. Construir as imagens e iniciar o banco
+
+O contexto de build do backend é a pasta `backend/`. No commit revisado, o Dockerfile usa `COPY . .`. Antes de construir com `backend/.env` presente, inclua `.env` e `.env.*` em `backend/.dockerignore`, preservando as regras existentes. O Compose de desenvolvimento monta a pasta do backend ao executar o serviço, o que permite carregar o arquivo local em execução.
 
 ```powershell
 docker compose build backend frontend
@@ -171,6 +182,7 @@ services:
 Esse arquivo complementa o Compose existente; não substitui seus serviços. Usar os dois arquivos na inicialização:
 
 ```powershell
+docker compose -f docker-compose.yml -f compose.dev.yml config --quiet
 docker compose -f docker-compose.yml -f compose.dev.yml up -d backend frontend
 docker compose ps
 docker compose logs --tail=60 backend frontend
@@ -353,6 +365,8 @@ O comando aplica a política salva mais recente; se estiver desativada, recusa a
 | Aviso de `version` obsoleto no Compose | É aviso do campo histórico do YAML; verificar o resultado do comando, não confundir com falha de inicialização |
 
 ## 13. Implantação no PROCON
+
+Para planejar a VPS e registrar a homologação da issue #29, consulte o [guia de implantação em VPS](implantacao-vps.md). Ele reúne a topologia proposta, os requisitos de infraestrutura e os cenários de aceite. Registre o commit instalado e os resultados do login, da agenda e das integrações testadas. A validação com `config --quiet` verifica a configuração do Compose. A instalação completa exige iniciar os serviços e executar esses cenários.
 
 O Compose atual não é a configuração final de produção. Essa etapa ainda precisa contemplar imagens executando artefatos compilados, frontend estático, HTTPS/reverse proxy com `/api` na mesma origem do painel, secrets, monitoramento e política de backup/restauração.
 

@@ -182,6 +182,11 @@ Branches: `main` (produção), `develop` (integração), `feature/*`, `release/*
 
 ## Documentação completa
 
+- [Índice da documentação](docs/README.md) — guias técnicos e materiais acadêmicos.
+- [Manual de instalação e execução](docs/setup-e-execucao.md) — configuração do ambiente, Docker Compose e verificação do primeiro acesso.
+- [Implantação em VPS](docs/implantacao-vps.md) — arquitetura proposta, dimensionamento e critérios de homologação.
+- [Planilha Scrum do Chatbot PROCON](docs/scrum/Scrum_Chatbot_PROCON.xlsx) — modelo de burndown, planejamento da sprint, backlog e Definition of Done. As atribuições da equipe continuam no GitHub Projects.
+
 A documentação técnica detalhada do projeto está disponível na pasta `docs/` (ou local combinado pela equipe):
 
 - Especificação de Requisitos (Funcionais, Não Funcionais e Restrições de Projeto)
