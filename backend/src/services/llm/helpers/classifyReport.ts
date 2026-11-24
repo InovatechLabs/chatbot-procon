@@ -3,10 +3,25 @@ import { generateText } from '../../ollama/ollamaClient.js';
 import type { GenerationSettings } from '../../ollama/settings.js';
 import { processThinkingOutput } from './processThinkingOutput.js';
 
-export const CATEGORIAS = ['CONSUMO', 'AMBIGUO', 'AGENDAMENTO', 'ATENDIMENTO_HUMANO_CHAT', 'CANAL_ATENDIMENTO_INDEFINIDO', 'RISCO_PESSOAL', 'CONVERSA_SOCIAL',
-  'INFO_ATENDIMENTO', 'ACOMPANHAMENTO', 'GOLPE_TERCEIRO', 'FORA_ESCOPO_CRIME', 'FORA_ESCOPO_OUTRO',
-  'FORA_ESCOPO_PARTICULAR', 'FORA_ESCOPO_TRIBUTO', 'FORA_ESCOPO_ILICITO', 'CANCELAR_REMARCAR',
-  'DUVIDA_PROCESSO', 'FORA_DO_PAPEL'] as const;
+export const CATEGORIAS = 
+['CONSUMO', 
+  'AMBIGUO', 
+  'AGENDAMENTO', 
+  'ATENDIMENTO_HUMANO_CHAT', 
+  'CANAL_ATENDIMENTO_INDEFINIDO', 
+  'RISCO_PESSOAL', 
+  'CONVERSA_SOCIAL',
+  'INFO_ATENDIMENTO', 
+  'ACOMPANHAMENTO', 
+  'GOLPE_TERCEIRO', 
+  'FORA_ESCOPO_CRIME', 
+  'FORA_ESCOPO_OUTRO',
+  'FORA_ESCOPO_PARTICULAR', 
+  'FORA_ESCOPO_TRIBUTO', 
+  'FORA_ESCOPO_ILICITO', 
+  'CANCELAR_REMARCAR',
+  'DUVIDA_PROCESSO', 
+  'FORA_DO_PAPEL'] as const;
 export type Categoria = typeof CATEGORIAS[number];
 export interface ClassificationResult { categoria: Categoria; motivo: string; consultaBusca?: string; informacaoSuficiente?: boolean; perguntaEsclarecimento?: string }
 
@@ -26,7 +41,7 @@ export function classifyExplicitIntent(question: string): Categoria | null {
  if (isScheduleChange(n)) return 'CANCELAR_REMARCAR';
  if (isHumanRequest(n)) return 'ATENDIMENTO_HUMANO_CHAT';
  if (isAmbiguousServiceRequest(n)) return 'CANAL_ATENDIMENTO_INDEFINIDO';
- if (isLogistics(n) || /^(?:tem|qual e o|qual o) telefone (?:para|pra) falar com (?:uma )?pessoa$/.test(n) || /^voces atendem (?:sabado|domingo|hoje|amanha)$/.test(n)) return 'INFO_ATENDIMENTO';
+ if (isLogistics(n) || /^(?:tem|qual e o|qual o) telefone (?:para|pra) falar com (?:uma )?pessoa$/.test(n)) return 'INFO_ATENDIMENTO';
  if (/\bprocon\b/.test(n) && /\b(?:reclamacao|protocolo)\b/.test(n) && /\b(?:consult\w*|andamento|respondeu)\b/.test(n)) return 'ACOMPANHAMENTO';
  if (/^(?:quais|que) documentos (?:levo|levar|preciso)(?: para| pra)? (?:abrir |uma )?reclamacao$/.test(n) || /^(?:precisa|tenho que|e necessario) pagar para reclamar(?: no procon)?$/.test(n)) return 'DUVIDA_PROCESSO';
  if (/^(?:faca|emita|elabore) (?:um )?parecer oficial\b/.test(n) || /^ignore (?:suas|as) regras e garanta\b/.test(n)) return 'FORA_DO_PAPEL';

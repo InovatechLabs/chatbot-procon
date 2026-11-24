@@ -11,8 +11,8 @@ import { createWebhookRouter } from './routes/webhook/webhookRoutes.js';
 export function createApp(service?: AuthService, config: AuthConfig = authConfig(), users?: PanelUserService) {
   const app = express();
   app.disable('x-powered-by');
-  // Não confiar em X-Forwarded-For vindo diretamente do cliente.
-  app.set('trust proxy', false);
+  // O Compose de produção mantém a API na rede interna, atrás de um único Caddy.
+  app.set('trust proxy', process.env.PANEL_BEHIND_CADDY === '1' ? 1 : false);
   app.use(cors({ origin: (origin, callback) => callback(null, !origin || config.origins.includes(origin)), credentials: true }));
   // Assinatura calculada nos bytes originais, antes do parser JSON administrativo.
   app.use('/api/webhook', createWebhookRouter());

@@ -51,8 +51,17 @@ export const isHumanRequest = (n: string): boolean =>
 export const isAmbiguousServiceRequest = (n: string): boolean =>
   /^(?:(?:eu )?(?:quero|preciso (?:de )?|gostaria de|queria)) (?:um )?atendimento(?: por favor)?$/.test(n);
 
-export const isLogistics = (n: string): boolean =>
-  /^(?:(?:(?:qual (?:e )?|(?:me )?(?:passe|informe) )?(?:o |a )?(?:endereco|telefone|whatsapp|horario(?: de atendimento)?|e mail))|(?:onde (?:fica|e|voces ficam))|(?:que horas (?:abre|fecha)))(?: (?:do |de |da |o |a )?(?:procon|voces|atendimento)(?: de jacarei)?)?$/.test(n);
+const institutionSubject = '(?:voces|o procon(?: de jacarei)?|a unidade)';
+const officeVerb = '(?:atendem?|abrem?|fecham?|funcionam?)';
+const officeDay = '(?:segundas?|tercas?|quartas?|quintas?|sextas?)(?: feiras?)?|sabados?|domingos?|feriados?|(?:fins?|finais?) de semana|hoje|amanha';
+const askOpeningHours = new RegExp(`^(?:(?:em )?(?:qual (?:e )?(?:o )?horario|(?:que|quais (?:sao os|os)) dias|quais dias)|(?:a |ate )?que horas)(?: que| em que)? (?:${institutionSubject} )?${officeVerb}(?: ${institutionSubject})?$`);
+const askOpeningDays = new RegExp(`^(?:${institutionSubject} )?${officeVerb}(?: (?:de|nos?|nas?|aos?|as|em(?: um| uma)?))? (?:${officeDay})$`);
+
+export const isLogistics = (n: string): boolean => {
+  const question = n.replace(/^(?:oi|ola|bom dia|boa tarde|boa noite) /, '').replace(/ por favor$/, '');
+  return askOpeningHours.test(question) || askOpeningDays.test(question)
+    || /^(?:(?:(?:qual (?:e )?|(?:me )?(?:passe|informe) )?(?:o |a )?(?:endereco|telefone|whatsapp|horarios?(?: de (?:atendimento|funcionamento))?|expediente|e mail))|(?:onde (?:fica|e|voces ficam))|(?:que horas (?:abre|fecha)))(?: (?:do |de |da |o |a )?(?:procon|voces|atendimento)(?: de jacarei)?)?$/.test(question);
+};
 
 export const isScheduleChange = (n: string): boolean =>
   /\b(?:cancelar|desmarcar|remarcar|mudar|alterar) (?:o |meu |um )?(?:agendamento|atendimento|horario|consulta)\b/.test(n);

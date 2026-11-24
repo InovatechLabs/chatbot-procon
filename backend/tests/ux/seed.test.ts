@@ -12,6 +12,7 @@ const updateMenuUx = existsSync(updaterPath) && existsSync(snapshotPath)
 test('seed preserva integralmente um menu já cadastrado', async () => {
   let writes = 0;
   const db: any = { $transaction: async (callback: any) => callback({
+    $queryRaw: async () => [],
     step: { count: async () => 1, createMany: async () => { writes++; } },
     option: { count: async () => 1, createMany: async () => { writes++; } },
   }) };

@@ -8,7 +8,7 @@ const contacts = [
   { key: 'phone', label: 'Telefone / WhatsApp de contato', max: 36, type: 'tel' },
   { key: 'email', label: 'E-mail', max: 160, type: 'email' },
   { key: 'address', label: 'Endereço do atendimento presencial', max: 240 },
-  { key: 'hours', label: 'Horário informado ao público', max: 200 },
+  { key: 'hours', label: 'Dias e horários de atendimento presencial', max: 200 },
 ] as const;
 
 const messages = [
@@ -85,7 +85,8 @@ export default function InstitutionSettingsPage() {
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             {contacts.map(field => <div key={field.key} className={cx(ui.formGroup)}>
               <label htmlFor={field.key}>{field.label}</label>
-              <input id={field.key} required maxLength={field.max} type={'type' in field ? field.type : 'text'} value={draft[field.key]} onChange={event => change(field.key, event.target.value)} />
+              <input id={field.key} required maxLength={field.max} type={'type' in field ? field.type : 'text'} value={draft[field.key]} aria-describedby={field.key === 'hours' ? 'hours-help' : undefined} onChange={event => change(field.key, event.target.value)} />
+              {field.key === 'hours' && <p id="hours-help" className="text-xs text-slate-600">O chatbot divulga este texto nas respostas sobre o expediente da unidade.</p>}
             </div>)}
           </div>
         </section>

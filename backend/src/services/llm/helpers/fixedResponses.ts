@@ -89,7 +89,7 @@ const FIXAS: Record<string, (institution: Institution) => RespostaFixa> = {
   INFO_ATENDIMENTO: (institution) => ({
     texto:
       renderInstitution('Assistente virtual — {{nome}}. Atendimento presencial: {{endereco}}.\n\n' +
-      '📞 Telefone e WhatsApp: {{telefone}}\n✉️ E-mail: {{email}}\n🕗 Horário: {{horario}}\n\n' +
+      '📞 Telefone e WhatsApp: {{telefone}}\n✉️ E-mail: {{email}}\n🕗 Dias e horários de atendimento presencial: {{horario}}\n\n' +
       'Por aqui eu posso orientar você e fazer seu agendamento presencial. Para falar com uma pessoa, use os contatos acima. Se mora em outro município, confirme com a equipe onde deve ser atendido.', institution),
     acoes: ['agendar', 'menu'],
   }),

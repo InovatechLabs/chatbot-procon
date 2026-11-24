@@ -1,6 +1,6 @@
 # Instalação, configuração e execução do projeto
 
-Este guia descreve o estado atual do repositório: backend Node/Express, frontend React/Vite/Tailwind, PostgreSQL com pgvector, autenticação pelo backend, proteção dos dados pessoais, inbox/outbox e métricas. O Compose atual é de **desenvolvimento/local**, com código montado em volumes e comandos `dev`. Não existe Redis ou serviço Ollama nesse Compose.
+O sistema usa Node/Express, React/Vite/Tailwind e PostgreSQL com pgvector. Para desenvolvimento, use `docker-compose.yml`. Para instalar os artefatos compilados, use `docker-compose.prod.yml` conforme a seção 13. O Ollama roda à parte nos dois ambientes.
 
 Depois de clonar o repositório, abrir um terminal na sua raiz. Os exemplos usam PowerShell; trocar o caminho se necessário:
 
@@ -8,14 +8,14 @@ Depois de clonar o repositório, abrir um terminal na sua raiz. Os exemplos usam
 cd D:\chatbot-procon
 ```
 
-Para uma instalação nova, seguir as seções 1 a 8. Para o ambiente que já está funcionando, usar as seções 9 e 10: não recriar contas, chaves ou base de conhecimento.
+Para uma instalação de desenvolvimento, siga as seções 1 a 8. Use as seções 9 e 10 para manutenção desse ambiente. Para instalar em produção, siga os pré-requisitos, a configuração dos arquivos `.env` e a seção 13.
 
 ## 1. Pré-requisitos
 
 - Git e acesso ao repositório.
 - Docker Desktop iniciado, com Docker Compose e containers Linux.
-- Portas locais 3000, 5173 e 5432 disponíveis.
-- Node.js 24 para comandos opcionais executados diretamente na máquina; os Dockerfiles atuais usam Node 20.
+- No desenvolvimento, portas locais 3000, 5173 e 5432 disponíveis. Em produção, portas 80 e 443 para o Caddy por padrão.
+- Node.js 24 para comandos opcionais executados diretamente na máquina. As imagens Node do projeto já incluem essa versão.
 - Ollama acessível para usar IA; pode estar na máquina, em outro servidor ou no Kaggle.
 - Aplicativo Meta/WhatsApp Business configurado e túnel HTTPS para o webhook, quando for testar mensagens reais.
 
@@ -76,15 +76,11 @@ Dentro de um container, `localhost` identifica o próprio container. Para acessa
 
 Preservar `.env` e chaves fora do Git. O dump do banco e suas chaves devem ter cópias de recuperação separadas e protegidas.
 
-## 3. Construir as imagens e iniciar o banco
+## 3. Construir as imagens de desenvolvimento
 
 ```powershell
 docker compose build backend frontend
-docker compose up -d postgres
-docker compose exec postgres sh -c 'pg_isready -U $POSTGRES_USER -d $POSTGRES_DB'
 ```
-
-Aguardar `accepting connections` antes de continuar; repetir apenas a verificação se o banco ainda estiver iniciando.
 
 Alterar `DB_USER`, `DB_PASS` ou `DB_NAME` não reconfigura automaticamente um banco que já existe no volume `pgdata`. Em uma instalação existente, preservar as credenciais em uso ou realizar uma alteração administrada do PostgreSQL.
 
@@ -105,42 +101,22 @@ Em uma base já criptografada, usar as chaves originais. Gerar outras não recup
 
 Para instalação com secrets externos, o script suporta `PRIVACY_KEYS_EXTERNAL=1` com as duas chaves previamente injetadas; nesse modo não grava novas chaves no arquivo. O Compose local não injeta essas variáveis automaticamente: a configuração de secrets deve ser preparada pelo responsável pela implantação.
 
-## 5. Aplicar as migrações do banco
+## 5. Iniciar os serviços de desenvolvimento
 
 ```powershell
-docker compose run --rm --no-deps backend npx prisma migrate deploy
+docker compose up -d
+docker compose logs --tail=60 backend frontend
 ```
 
-Esse comando cria/aplica a estrutura versionada: fluxo, sessões, autenticação, proteção de dados, agenda, filas e eventos. Não cria o administrador nem carrega os conteúdos do menu ou do CDC.
+O Compose aguarda o PostgreSQL aceitar conexões. O serviço `backend` gera o cliente Prisma e aplica as migrações pendentes antes de iniciar a aplicação.
 
 Para instalação ou atualização com dados, usar as migrações. Não usar `prisma migrate reset`, `db push` ou remoção do volume como procedimento de atualização.
 
-## 6. Criar o menu e os documentos iniciais
+## 6. Conferir o carregamento automático
 
-```powershell
-docker compose run --rm --no-deps backend sh -c 'npx prisma generate && npx tsx prisma/seed/seed.ts'
-docker compose run --rm --no-deps backend sh -c 'npx prisma generate && npx tsx prisma/seed/docs.ts'
-```
+O backend cria o menu padrão se a base estiver vazia e cadastra as categorias de documentos ausentes. A carga conserva as edições feitas no painel.
 
-No painel, entre com uma conta ADMIN e abra **Institucional** para conferir o nome da unidade, os contatos, o endereço, o horário informado e as mensagens de encaminhamento. As próximas respostas usam os dados salvos imediatamente. Instalações antigas que definiram `PROCON_ENDERECO` ou `PROCON_HORARIO` usam esses valores até o primeiro salvamento. Configure horários e vagas na página **Disponibilidade**.
-
-O seed do menu preenche uma base vazia e preserva um menu existente. O seed de documentos cria as categorias ausentes e preserva edições existentes. Nenhum desses dois comandos precisa de embeddings ou IA.
-
-O antigo `updateMenuUx.ts` foi um atualizador pontual e não faz parte da instalação atual. Não é necessário procurar ou recriar esse script para iniciar o sistema.
-
-### Base de conhecimento para a conversa livre
-
-Menu e documentos não equivalem à base vetorial do CDC. A conversa livre precisa dos registros de `KnowledgeBase` com embeddings compatíveis com o modelo configurado.
-
-**Particularidade atual:** `backend/prisma/seed/test.ts` é o importador dessa base, apesar do nome. Ele ainda possui uma URL de embeddings fixa no código e executa `TRUNCATE` da tabela antes de carregar os dados. Não segue automaticamente `OLLAMA_EMBED_URL` e não deve ser executado como atualização cotidiana.
-
-Para uma primeira carga, confirmar que a base de destino está vazia, que os dados de `backend/src/database/data/cdcData.json` são os aprovados e que o serviço de embeddings está funcionando. Revisar nesse importador a URL fixa e o modelo antes de executá-lo. Com esses pontos conferidos:
-
-```powershell
-docker compose run --rm --no-deps backend sh -c 'npx prisma generate && npx tsx prisma/seed/test.ts'
-```
-
-Esse comando precisa do Ollama/Kaggle ativo. Não executá-lo em uma base com conhecimento válido sem backup e uma decisão explícita de reconstruí-la. Uma falha após o `TRUNCATE` pode deixar uma carga parcial. A criação de um importador administrável e seguro é uma melhoria pendente.
+A base do CDC definida em `backend/src/database/data/cdcData.json` é carregada em segundo plano. O backend usa `OLLAMA_EMBED_URL` e `OLLAMA_EMBEDDING_MODEL_NAME`, com vetores de 1.024 dimensões. Se o Ollama estiver fora do ar, o menu e o painel ficam disponíveis e a carga tenta novamente a cada 30 segundos, retomando pelos artigos ausentes. Antes de validar a conversa livre com base no CDC, aguarde a mensagem `Carga inicial do CDC verificada` nos logs do backend. Mantenha o mesmo modelo de embeddings para consultar uma base já vetorizada.
 
 ## 7. Criar o primeiro administrador
 
@@ -161,25 +137,7 @@ Para automação, o script aceita `AUTH_BOOTSTRAP_USERNAME` e `AUTH_BOOTSTRAP_PA
 
 Após entrar, usar **Usuários e acessos → Cadastrar conta** para criar outros administradores/atendentes. Contas criadas pelo painel recebem senha temporária e devem alterá-la no primeiro acesso. O cadastro de usuário do painel é independente do registro de atendente vinculado à agenda.
 
-## 8. Iniciar backend e frontend
-
-O Compose atual não inclui geração do cliente Prisma no comando de inicialização. Além disso, o `node_modules` dos comandos `run --rm` pode ser temporário e não é o mesmo volume usado pelo serviço permanente. Para uma instalação reproduzível, criar na raiz um override `compose.dev.yml` com:
-
-```yaml
-services:
-  backend:
-    command: sh -c "npx prisma generate && npm run dev"
-```
-
-Esse arquivo complementa o Compose existente; não substitui seus serviços. Usar os dois arquivos na inicialização:
-
-```powershell
-docker compose -f docker-compose.yml -f compose.dev.yml up -d backend frontend
-docker compose ps
-docker compose logs --tail=60 backend frontend
-```
-
-O override pode ser versionado se adotado pela equipe. Nesta entrega ele está documentado como conteúdo a criar; o guia não alterou o Compose existente.
+## 8. Verificar o ambiente de desenvolvimento
 
 | Serviço | Endereço local | Container |
 | --- | --- | --- |
@@ -195,6 +153,8 @@ Verificar:
 ```
 
 Ambos devem retornar 200. A API administrativa exige autenticação; receber 401 em `/api/analytics` sem sessão é esperado. Entrar no painel com o ADMIN criado e conferir as áreas disponíveis.
+
+Em **Institucional**, confira o nome da unidade, os contatos, o endereço, o horário informado e as mensagens de encaminhamento. Instalações antigas que definiram `PROCON_ENDERECO` ou `PROCON_HORARIO` usam esses valores até o primeiro salvamento. Horários e vagas são configurados em **Disponibilidade**.
 
 pgAdmin é opcional. Para usá-lo, configurar `PGADMIN_EMAIL` e `PGADMIN_PASSWORD` no `.env` da raiz e executar:
 
@@ -227,7 +187,7 @@ O webhook confirma a mensagem depois de persistir a entrada. Workers do backend 
 Para iniciar o ambiente preparado:
 
 ```powershell
-docker compose -f docker-compose.yml -f compose.dev.yml up -d
+docker compose up -d
 ```
 
 Para parar os serviços mantendo containers e volumes:
@@ -248,7 +208,7 @@ Interromper o acompanhamento com Ctrl+C não encerra os serviços.
 Atualizar o frontend após mudanças de código/dependências:
 
 ```powershell
-docker compose -f docker-compose.yml -f compose.dev.yml up -d --build --no-deps --renew-anon-volumes frontend
+docker compose up -d --build --no-deps --renew-anon-volumes frontend
 ```
 
 Para atualizar o backend, interromper o acesso ao painel/webhook, fazer backup antes de mudanças no banco e executar:
@@ -256,13 +216,12 @@ Para atualizar o backend, interromper o acesso ao painel/webhook, fazer backup a
 ```powershell
 docker compose stop backend
 docker compose build backend
-docker compose run --rm --no-deps backend npx prisma migrate deploy
-docker compose -f docker-compose.yml -f compose.dev.yml up -d --no-deps --renew-anon-volumes backend
+docker compose up -d --renew-anon-volumes backend
 ```
 
 `--renew-anon-volumes` renova as dependências do serviço selecionado, não o volume nomeado do PostgreSQL. Não usar `docker compose down -v` como atualização: essa opção pode remover o volume do banco.
 
-Alterações no `backend/.env` exigem reinício. Configurações persistidas pelo painel, como capacidade e bloqueios de agenda, passam a valer sem rebuild.
+Alterações no `backend/.env` exigem reiniciar o backend em desenvolvimento ou recriá-lo em produção com `docker compose -f docker-compose.prod.yml up -d --force-recreate backend`. Configurações persistidas pelo painel, como capacidade e bloqueios de agenda, passam a valer sem rebuild.
 
 ## 10. Base existente, backup e conversão de dados antigos
 
@@ -343,8 +302,8 @@ O comando aplica a política salva mais recente; se estiver desativada, recusa a
 
 | Sintoma | Conferir |
 | --- | --- |
-| PrismaClient não inicializado/modelos ausentes | Geração Prisma no mesmo ambiente/volume que executa o backend; usar o override da seção 8 |
-| Tabela inexistente | Executar `prisma migrate deploy` antes da aplicação atualizada |
+| PrismaClient não inicializado/modelos ausentes | Conferir a geração Prisma nos logs do backend de desenvolvimento ou reconstruir a imagem de produção |
+| Tabela inexistente | Conferir `prisma migrate deploy` nos logs de `backend` em desenvolvimento ou `migrate` em produção |
 | Erro de chave ou dado legado | Conferir chaves originais e executar a simulação de conversão; não regenerar chaves para tentar reparar |
 | `auth:setup` diz que já existe conta | Entrar com ADMIN existente e gerenciar contas pelo painel; setup não é recuperação de senha |
 | Login/origem recusado | Usar origem exata presente em PANEL_ORIGINS; conferir proxy e cookies |
@@ -357,11 +316,24 @@ O comando aplica a política salva mais recente; se estiver desativada, recusa a
 
 ## 13. Implantação no PROCON
 
-O Compose atual não é a configuração final de produção. Essa etapa ainda precisa contemplar imagens executando artefatos compilados, frontend estático, HTTPS/reverse proxy com `/api` na mesma origem do painel, secrets, monitoramento e política de backup/restauração.
+Use `docker-compose.prod.yml` sozinho. Ele cria um PostgreSQL 16 com pgvector em volume próprio, aplica as migrações, inicia `node dist/index.js` e serve a compilação do painel pelo Caddy. O proxy mantém `/api`, webhook e eventos em tempo real na mesma origem do painel. Mantenha a porta da API na rede interna, pois o limite de tentativas de login confia no Caddy para identificar o cliente.
 
-No backend de produção, configurar `NODE_ENV=production` e origens HTTPS exatas em `PANEL_ORIGINS`. O proxy do Vite é de desenvolvimento. As portas estão em loopback por padrão; acesso de outras máquinas exige uma implantação de rede/origens/HTTPS coerente, não apenas trocar localhost por um IP.
+1. Prepare `.env` e `backend/.env` conforme a seção 2. Na raiz, configure `PROCON_SITE_ADDRESS` com o domínio do painel e `PROCON_BIND_HOST` com o IP autorizado para publicação. O padrão é `localhost` com portas 80 e 443 em `127.0.0.1`. No `backend/.env`, defina `PANEL_ORIGINS` com a origem HTTPS exata, por exemplo `https://painel.exemplo.gov.br` ou `https://localhost` para teste local.
+2. Execute o setup das chaves, suba os serviços e crie a conta inicial em um terminal interativo:
 
-Não é necessário tornar o painel administrativo público para a Meta receber mensagens. O webhook precisa ser alcançável pela Meta; o painel pode ficar restrito à rede/equipe, conforme a implantação definida.
+   ```powershell
+   docker compose -f docker-compose.prod.yml run --rm --build --no-deps tools npm run privacy:setup
+   docker compose -f docker-compose.prod.yml up -d --build
+   docker compose -f docker-compose.prod.yml run --rm tools
+   docker compose -f docker-compose.prod.yml ps -a
+   docker compose -f docker-compose.prod.yml logs --tail=60 migrate backend frontend
+   ```
+
+3. Acesse o painel pelo navegador. Para `localhost`, o Caddy usa uma CA local. Exporte o certificado raiz com `docker compose -f docker-compose.prod.yml cp frontend:/data/caddy/pki/authorities/local/root.crt ./procon-caddy-root.crt` e confie nele apenas nas máquinas autorizadas. Para um domínio com certificado público automático, configure DNS e conectividade para a validação de certificados. [HTTPS automático no Caddy](https://caddyserver.com/docs/automatic-https)
+
+`migrate` deve terminar com código 0. Para parar sem remover os dados, execute `docker compose -f docker-compose.prod.yml down`. Para atualizar, execute `docker compose -f docker-compose.prod.yml up -d --build` a partir da nova versão. Se trouxer uma instalação existente, restaure um backup no PostgreSQL de produção e preserve as chaves de privacidade originais. Os scripts de backup vinculados ao container `database` são do ambiente de desenvolvimento.
+
+Para a integração com a Meta, publique a rota `/api/webhook` em um endereço HTTPS alcançável pela plataforma. Se o painel for de uso interno, restrinja o acesso às demais rotas à rede autorizada do PROCON.
 
 ## Referências internas
 

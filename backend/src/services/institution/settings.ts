@@ -24,7 +24,7 @@ export const defaultInstitution = (): Institution => ({
   address: process.env.PROCON_ENDERECO?.trim() || 'Rua Capitão Joaquim Pinheiro do Prado, 222, Centro, Jacareí-SP',
   phone: '(12) 3955-9130',
   email: 'procon@jacarei.sp.gov.br',
-  hours: process.env.PROCON_HORARIO?.trim() || 'consulte pelo telefone',
+  hours: process.env.PROCON_HORARIO?.trim() || 'De segunda a sexta-feira, das 08h às 16h.',
   referralMessage: 'A equipe pode ouvir e analisar seu caso presencialmente. Quer agendar?',
   appointmentMessage: 'Posso ajudar a marcar atendimento presencial em {{nome}}. Quer agendar?',
   unavailableMessage: 'Minha consulta está temporariamente indisponível. Tente novamente em alguns instantes ou fale com a equipe pelo {{telefone}}. Você também pode usar as opções do menu.',

@@ -1,0 +1,11 @@
+{$PROCON_SITE_ADDRESS:localhost} {
+	@backend path /api /api/* /health
+	handle @backend {
+		reverse_proxy backend:3000
+	}
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -111,7 +111,7 @@ test('botão de chat antigo usa a configuração de ativação do turno atual', 
 
 test('contatos institucionais passam do cadastro para o menu, a logística e o convite de agendamento', async () => {
   const f = fixture();
-  let institution = { ...defaultInstitution(), name: 'Unidade de teste', hours: 'Dias úteis', appointmentMessage: 'Agende com {{nome}} pelo menu.' };
+  let institution = { ...defaultInstitution(), name: 'Unidade de teste', hours: 'De segunda a sexta-feira, das 08h às 16h.', appointmentMessage: 'Agende com {{nome}} pelo menu.' };
   f.overrides.db.institutionSettings = { findUnique: async () => institution };
   f.steps[1].message = 'Canal da unidade: {{email}}';
   f.overrides.rewrite = async () => assert.fail('O contato publicado deve chegar ao WhatsApp sem reescrita');
@@ -129,6 +129,16 @@ test('contatos institucionais passam do cadastro para o menu, a logística e o c
   for (const value of [institution.name, institution.address, institution.hours, institution.phone, institution.email]) {
     assert.ok(f.sent.at(-1)?.text.includes(value));
   }
+  const response = f.sent.at(-1);
+  for (const question of ['qual horário voces atendem', 'atendem sábado?', 'Quais dias o Procon atende?', 'Bom dia, até que horas vocês atendem?']) {
+    const before = f.sent.length;
+    await send(question);
+    assert.equal(f.sent.length, before + 1, question);
+    assert.deepEqual(f.sent.at(-1), response, question);
+  }
+  institution = { ...institution, hours: 'De terça a sábado, das 09h às 15h.' };
+  await send('vocês abrem aos sábados?');
+  assert.ok(f.sent.at(-1)?.text.includes(institution.hours));
   await send('eu gostaria de agendar um atendimento');
   assert.equal(f.sent.at(-1)?.text, 'Agende com Unidade de teste pelo menu.');
   assert.ok(f.sent.at(-1)?.options.some(option => option.id === 'btn_agendar_sim'));

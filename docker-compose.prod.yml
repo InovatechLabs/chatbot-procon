@@ -1,0 +1,89 @@
+name: chatbot-procon-prod
+
+x-backend-runtime: &backend-runtime
+  image: ${COMPOSE_PROJECT_NAME}-backend:local
+  build: &backend-build
+    context: ./backend
+    dockerfile: Dockerfile.prod
+    target: runtime
+  env_file: ./backend/.env
+  environment: &backend-environment
+    NODE_ENV: production
+    PORT: "3000"
+    DATABASE_URL: "postgresql://${DB_USER:?Configure DB_USER no .env}:${DB_PASS:?Configure DB_PASS no .env}@postgres:5432/${DB_NAME:?Configure DB_NAME no .env}"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:?Configure DB_USER no .env}
+      POSTGRES_PASSWORD: ${DB_PASS:?Configure DB_PASS no .env}
+      POSTGRES_DB: ${DB_NAME:?Configure DB_NAME no .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  migrate:
+    <<: *backend-runtime
+    command: ["./node_modules/.bin/prisma", "migrate", "deploy"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    <<: *backend-runtime
+    environment:
+      <<: *backend-environment
+      PANEL_BEHIND_CADDY: "1"
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 25s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    restart: unless-stopped
+    environment:
+      PROCON_SITE_ADDRESS: ${PROCON_SITE_ADDRESS:-localhost}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${PROCON_BIND_HOST:-127.0.0.1}:80:80"
+      - "${PROCON_BIND_HOST:-127.0.0.1}:443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+  tools:
+    profiles: ["tools"]
+    build:
+      <<: *backend-build
+      target: tools
+    env_file: ./backend/.env
+    environment: *backend-environment
+    command: ["npm", "run", "auth:setup"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ./backend/.env:/app/.env
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

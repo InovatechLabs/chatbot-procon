@@ -25,6 +25,9 @@ test('pedido de pessoa, logística e mudança de agendamento não são nome', ()
   assert.ok(querSair(normalize('não tenho CPF'), 'não tenho CPF'));
   assert.ok(isLogistics(normalize('onde fica?')));
   assert.ok(isLogistics(normalize('qual o telefone do procon?')));
+  assert.equal(isLogistics(normalize('qual horário posso agendar?')), false);
+  assert.equal(isLogistics(normalize('o banco não me atende aos sábados')), false);
+  assert.equal(isLogistics(normalize('atendem sábado na loja onde comprei?')), false);
   assert.ok(isScheduleChange(normalize('preciso remarcar meu horário')));
   assert.equal(isScheduleChange(normalize('quero cancelar meu plano de telefone')), false);
 });

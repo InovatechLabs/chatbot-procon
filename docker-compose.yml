@@ -14,6 +14,11 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
   # 2. Interface Visual pro Banco de Dados (pgAdmin)
   pgadmin:
@@ -42,8 +47,9 @@ services:
     environment:
       - DATABASE_URL=postgres://${DB_USER}:${DB_PASS}@postgres:5432/${DB_NAME}
     depends_on:
-      - postgres
-    command: npm run dev
+      postgres:
+        condition: service_healthy
+    command: ["sh", "-c", "./node_modules/.bin/prisma generate && ./node_modules/.bin/prisma migrate deploy && exec npm run dev"]
 
   # 4. Frontend Painel de Controle (React.js)
   frontend:

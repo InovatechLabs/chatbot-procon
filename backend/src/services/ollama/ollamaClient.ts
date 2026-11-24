@@ -14,7 +14,7 @@ if (envResult.error && !process.env.DOTENV_CONFIG_PATH) {
   console.warn(`⚠️ Aviso: Arquivo .env não encontrado no caminho: ${envPath}`);
 }
 
-export const getEmbedding = async (text: string): Promise<number[]> => {
+export const getEmbedding = async (text: string, signal?: AbortSignal): Promise<number[]> => {
 
   const embedUrl = process.env.OLLAMA_EMBED_URL;
   const embedModel = process.env.OLLAMA_EMBEDDING_MODEL_NAME;
@@ -28,7 +28,7 @@ export const getEmbedding = async (text: string): Promise<number[]> => {
     prompt: redactIdentifiers(text)
   };
   return externalWork(['embedding', embedUrl, payload], async () => {
-    const response = await axios.post(embedUrl, payload, { timeout: 30_000 });
+    const response = await axios.post(embedUrl, payload, { timeout: 30_000, ...(signal ? { signal } : {}) });
     return response.data.embedding;
   });
 };

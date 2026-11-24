@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manual de instalação e setup | Chatbot PROCON</title>
+<style>
+  /* Paleta e medidas gerais. O conteúdo usa o fluxo normal do HTML. */
+  :root {
+    color-scheme: light;
+    --azul-escuro: #102b49;
+    --azul: #005787;
+    --texto: #203b57;
+    --secundario: #475d70;
+    --linha: #d1dde7;
+    --fundo-codigo: #f1f5f8;
+    --fundo-aviso: #eaf4fa;
+    --fundo-alerta: #fff2db;
+    --borda-alerta: #986300;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: #e6edf3;
+    color: var(--texto);
+    font: 10.65pt/1.4 "Segoe UI", Arial, sans-serif;
+    overflow-wrap: break-word;
+  }
+  main { width: min(100%, 210mm); margin: 10mm auto; }
+  .capa, .capitulo {
+    background: white;
+    margin-bottom: 8mm;
+    box-shadow: 0 3px 18px #102b4926;
+  }
+  .abertura {
+    background: var(--azul-escuro);
+    color: white;
+    padding: 17mm 16mm 15mm;
+  }
+  .abertura .identificador { color: white; }
+  h1, h2, h3, p { margin-top: 0; }
+  h1 { margin: 6mm 0 5mm; font-size: 37pt; line-height: 1.08; }
+  .descricao { color: #deebf3; font-size: 13.5pt; max-width: 145mm; }
+  .revisao { margin: 9mm 0 0; color: #deebf3; font-size: 9pt; }
+  .sumario { padding: 8mm 16mm 12mm; }
+  .sumario h2 { font-size: 21pt; }
+  .sumario ol { margin: 0 0 5mm; padding: 0; list-style: none; }
+  .sumario li { border-bottom: .4pt solid var(--linha); }
+  .sumario a { display: block; padding: 2.2mm 0; text-decoration: none; }
+  .sumario span { color: var(--azul); font-weight: 700; margin-right: 4mm; }
+  .capitulo { padding: 9mm 16mm 12mm; border-top: 2mm solid var(--azul-escuro); }
+  .capitulo > header { padding-bottom: 3mm; border-bottom: .5pt solid var(--linha); margin-bottom: 3.5mm; }
+  .identificador { font-size: 9pt; color: var(--azul); font-weight: 700; }
+  h2 { font-size: 28pt; line-height: 1.12; color: var(--azul-escuro); margin-bottom: 2mm; }
+  h3 { font-size: 11.8pt; color: var(--azul); margin-bottom: 1.4mm; }
+  h2, h3 { break-after: avoid; }
+  p { margin-bottom: 2.4mm; widows: 2; orphans: 2; }
+  .subtitulo { color: var(--secundario); margin: 0; }
+  a { color: var(--azul); }
+  pre { margin: 0 0 2.8mm; background: var(--fundo-codigo); padding: 2.8mm 3.8mm; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; break-inside: avoid; }
+  code { font-family: Consolas, "Courier New", monospace; }
+  pre code { font-size: 8.9pt; line-height: 1.36; }
+  table { border-collapse: collapse; width: 100%; margin-bottom: 3mm; font-size: 9.45pt; }
+  thead { background: var(--azul-escuro); color: white; }
+  th, td { text-align: left; vertical-align: top; padding: 1.65mm 2.8mm; border-bottom: .4pt solid var(--linha); }
+  tbody th { width: 35%; }
+  tbody tr:nth-child(odd) { background: var(--fundo-codigo); }
+  tr { break-inside: avoid; }
+  .aviso { margin: 2mm 0 3mm; padding: 2.5mm 3.7mm; background: var(--fundo-aviso); border-left: 1mm solid var(--azul); break-inside: avoid; }
+  .aviso p { margin: 0; font-size: 10pt; }
+  .aviso h3 { font-size: 10pt; margin-bottom: 1mm; }
+  .alerta { background: var(--fundo-alerta); border-left-color: var(--borda-alerta); }
+  .fontes { font-size: 8.8pt; }
+  figure { margin: 4mm 0; break-inside: avoid; }
+  img { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+  figcaption { margin-top: 2mm; color: var(--secundario); text-align: center; font-size: 9pt; }
+  .captura-meta { position: relative; border: .5pt solid var(--linha); }
+  .captura-meta img { width: 100%; }
+  .ocultar-captura { position: absolute; background: #fff; }
+  .ocultar-callback { inset: 61% 49% 36% 26.5%; }
+  .ocultar-waba { inset: 57.15% 57% 40.8% 36.85%; }
+  .ocultar-numero { inset: 62.3% 63.9% 35.65% 29.45%; }
+  .ocultar-id-numero { inset: 64.65% 54% 33.55% 39.15%; }
+  @media screen and (max-width: 600px) {
+    main { margin-top: 0; }
+    .abertura, .sumario, .capitulo { padding-inline: 6mm; }
+    h1 { font-size: 30pt; }
+  }
+  @page {
+    size: A4 portrait;
+    margin: 10mm 16mm 12mm;
+    @bottom-left { content: "CHATBOT PROCON / MANUAL DE INSTALAÇÃO"; font: 8pt "Segoe UI", Arial, sans-serif; color: #475d70; }
+    @bottom-right { content: counter(page) " / " counter(pages); font: 8pt "Segoe UI", Arial, sans-serif; color: #475d70; }
+  }
+  @page capa { margin: 0 0 12mm; @bottom-left { margin-left: 16mm; } @bottom-right { margin-right: 16mm; } }
+  @media print {
+    html { scroll-behavior: auto; }
+    body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    main { width: auto; margin: 0; }
+    .capa, .capitulo { margin: 0; box-shadow: none; }
+    .capa { page: capa; }
+    .capitulo { padding: 4mm 0 0; break-before: page; }
+    figure img { max-height: 225mm; object-fit: contain; }
+    .etapa-meta { break-inside: avoid; }
+    .inicio-pagina { break-before: page; }
+    #execucao pre { padding-block: 2mm; }
+    #execucao th, #execucao td { padding-block: 1.25mm; }
+  }
+</style>
+</head>
+<body>
+<!--
+EDIÇÃO DO MANUAL
+- Edite os textos diretamente em <h2>, <h3>, <p> e nas células das tabelas.
+- Para adicionar uma imagem, salve o arquivo em uma pasta junto ao HTML e
+  insira um bloco como este dentro do capítulo desejado:
+  <figure>
+    <img src="imagens/painel.png" alt="Descrição da imagem">
+    <figcaption>Legenda da imagem</figcaption>
+  </figure>
+- Para imprimir, escolha A4 e escala 100%. Ative os gráficos de fundo e
+  desative os cabeçalhos e rodapés padrão do navegador.
+-->
+<main>
+  <section class="capa" id="inicio">
+    <header class="abertura">
+      <p class="identificador">CHATBOT PROCON</p>
+      <h1>Manual de instalação<br>e setup</h1>
+      <p class="descricao">Preparação do ambiente, primeira execução e operação do sistema de atendimento ao consumidor.</p>
+      <p class="revisao">Revisão técnica 22/11/2026 · Exemplos em PowerShell</p>
+    </header>
+
+    <nav class="sumario" aria-labelledby="titulo-sumario">
+      <h2 id="titulo-sumario">Sumário</h2>
+      <ol>
+        <li><a href="#introducao"><span>01</span>Introdução</a></li>
+        <li><a href="#pre-requisitos"><span>02</span>Pré-requisitos</a></li>
+        <li><a href="#estrutura"><span>03</span>Estrutura do projeto</a></li>
+        <li><a href="#configuracao"><span>04</span>Configuração</a></li>
+        <li><a href="#instalacao"><span>05</span>Instalação</a></li>
+        <li><a href="#banco-de-dados"><span>06</span>Banco de dados</a></li>
+        <li><a href="#modelo-de-ia"><span>07</span>Modelo de IA</a></li>
+        <li><a href="#integracoes"><span>08</span>Integrações</a></li>
+        <li><a href="#meta-cloud-api"><span>09</span>Setup e configuração da Meta Cloud API</a></li>
+        <li><a href="#arquitetura-ia"><span>10</span>Arquitetura da IA e do RAG</a></li>
+        <li><a href="#execucao"><span>11</span>Execução</a></li>
+        <li><a href="#manutencao"><span>12</span>Manutenção</a></li>
+        <li><a href="#seguranca"><span>13</span>Segurança</a></li>
+      </ol>
+      <p>O roteiro cobre desenvolvimento e produção. Os controles para implantação institucional estão na seção 13.</p>
+    </nav>
+  </section>
+
+  <section class="capitulo" id="introducao">
+    <header>
+      <p class="identificador">01 / CHATBOT PROCON</p>
+      <h2>Introdução</h2>
+      <p class="subtitulo">O sistema reúne chatbot no WhatsApp, painel de atendimento e orientação com apoio de IA.</p>
+    </header>
+    <p>O <strong>Chatbot PROCON</strong> oferece menu de dúvidas e documentos, atendimento presencial por agendamento, orientação inicial sobre relações de consumo e encaminhamento para a equipe por chat. O painel permite acompanhar a operação e ajustar as regras da unidade.</p>
+
+    <h3>Caminho de uma mensagem</h3>
+
+    <table>
+      <thead>
+      <tr><th><strong>Etapa</strong></th><th><strong>Componente e responsabilidade</strong></th></tr>
+      </thead>
+      <tbody>
+      <tr><th><strong>Recebimento</strong></th><td>A WhatsApp Cloud API envia o evento a <strong>/api/webhook</strong>. O sistema valida a assinatura e persiste a entrada no banco de dados.</td></tr>
+      <tr><th><strong>Processamento</strong></th><td>Workers identificam menu, agenda, atendimento humano ou conversa livre. As filas de entrada e saída preservam o trabalho entre reinícios.</td></tr>
+      <tr><th><strong>Orientação</strong></th><td>Quando necessário, a IA classifica a mensagem. O sistema faz uma busca e recupera referências do CDC e o gerador produz uma resposta que passa por validações de qualidade da resposta.</td></tr>
+      <tr><th><strong>Atendimento</strong></th><td>A equipe pode assumir uma conversa pelo painel. A administração controla o expediente, as mensagens e a entrada na fila.</td></tr>
+      <tr><th><strong>Entrega</strong></th><td>A fila de saída registra o envio feito via Meta. O recebimento do webhook e a entrega ao cidadão são verificações distintas.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Componentes</h3>
+
+    <p><strong>Backend:</strong> Node.js, TypeScript, Express e Prisma. Implementa a API, autenticação, agenda, regras de atendimento e workers.</p>
+
+    <p><strong>Frontend:</strong> React, Vite e Tailwind. Reúne indicadores, agenda, conversas e configurações administrativas.</p>
+
+    <p><strong>Persistência:</strong> PostgreSQL com pgvector para os dados operacionais e a base jurídica vetorial.</p>
+
+    <p><strong>Integrações externas:</strong> Ollama para geração e embeddings. Meta para transporte das mensagens.</p>
+
+    <aside class="aviso">
+      <h3>Escopo</h3>
+      <p>O repositório tem um Compose para desenvolvimento e outro para produção com imagens compiladas e HTTPS. A instalação institucional está na seção 5 e os controles de rede e credenciais estão na seção 13.</p>
+    </aside>
+  </section>
+
+  <section class="capitulo" id="pre-requisitos">
+    <header>
+      <p class="identificador">02 / CHATBOT PROCON</p>
+      <h2>Pré-requisitos</h2>
+      <p class="subtitulo">Prepare a máquina que hospedará o painel e o banco, além do servidor de IA.</p>
+    </header>
+    <table>
+      <thead>
+      <tr><th><strong>Componente</strong></th><th><strong>O que preparar</strong></th></tr>
+      </thead>
+      <tbody>
+      <tr><th><strong>Sistema operacional</strong></th><td>Windows com Docker Desktop e containers Linux é o caminho deste manual. Linux com Docker Engine e plugin Compose também pode hospedar os containers, com adaptação dos comandos PowerShell.</td></tr>
+      <tr><th><strong>Git e Docker</strong></th><td>Acesso ao repositório, virtualização configurada quando exigida e Compose v2 acessível como <strong>docker compose</strong>.</td></tr>
+      <tr><th><strong>Node.js</strong></th><td>As imagens Node do projeto usam Node 24 Alpine. Instale Node 24 no host para comandos opcionais, como o script de backup local.</td></tr>
+      <tr><th><strong>PostgreSQL</strong></th><td>A imagem usada no Compose inclui pgvector. Para banco externo, use uma versão compatível e uma conta autorizada a aplicar as migrações e criar a extensão.</td></tr>
+      <tr><th><strong>Ollama</strong></th><td>Instale na máquina do host ou em servidor separado. Reserve espaço para os modelos e aceleração compatível quando necessária.</td></tr>
+      <tr><th><strong>Meta Cloud</strong></th><td>Aplicativo WhatsApp Business, número configurado, credenciais e URL HTTPS para receber eventos reais.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Hardware e conectividade</h3>
+
+    <p>Dimensione CPU, RAM e disco para os containers, o volume PostgreSQL, os backups e os logs. Como referência de <strong>download</strong>, o catálogo do Ollama lista cerca de 8,2 GB para Gemma 3 12B e 1,2 GB para BGE-M3. O consumo em RAM e VRAM depende da quantização, do contexto e da concorrência. Meça memória e latência no equipamento de destino.</p>
+
+    <p>No desenvolvimento, reserve <strong>3000</strong> para a API, <strong>5173</strong> para o painel, <strong>5432</strong> para o banco e <strong>5050</strong> para pgAdmin opcional. Em produção, o Caddy publica as portas <strong>80</strong> e <strong>443</strong>. O Ollama local usa <strong>11434</strong> no servidor de IA. Permita as saídas necessárias para downloads, Meta e Ollama.</p>
+
+    <pre><code>git --version
+docker version
+docker compose version</code></pre>
+
+    <p class="fontes"><a href="https://docs.docker.com/desktop/">Docker Desktop</a> <span aria-hidden="true">·</span> <a href="https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7">Prisma 7 e Node</a> <span aria-hidden="true">·</span> <a href="https://ollama.com/library/gemma3">Gemma 3</a> <span aria-hidden="true">·</span> <a href="https://ollama.com/library/bge-m3">BGE-M3</a></p>
+  </section>
+
+  <section class="capitulo" id="estrutura">
+    <header>
+      <p class="identificador">03 / CHATBOT PROCON</p>
+      <h2>Estrutura do projeto</h2>
+      <p class="subtitulo">O backend e o frontend vivem no mesmo repositório e têm dependências próprias.</p>
+    </header>
+    <h3>Clonar e conferir a revisão</h3>
+
+    <pre><code>git clone https://github.com/InovatechLabs/chatbot-procon.git
+cd chatbot-procon
+git rev-parse --short HEAD</code></pre>
+
+    <p>Em um repositório restrito, use sua conta autorizada. Selecione uma revisão aprovada que inclua <strong>docker-compose.prod.yml</strong>. Execute os comandos Docker na raiz, salvo indicação de outro diretório.</p>
+
+    <table>
+      <thead>
+      <tr><th><strong>Caminho na raiz</strong></th><th><strong>Responsabilidade</strong></th></tr>
+      </thead>
+      <tbody>
+      <tr><th><code>docker-compose.yml</code></th><td>Desenvolvimento com código montado, recarga automática e volume do banco.</td></tr>
+      <tr><th><code>docker-compose.prod.yml</code></th><td>Backend compilado, painel estático com Caddy, migrações e volume de produção.</td></tr>
+      <tr><th><code>.env.example</code></th><td>Modelo das variáveis de interpolação do Compose.</td></tr>
+      <tr><th><code>backend/.env.example</code></th><td>Modelo da configuração da aplicação.</td></tr>
+      <tr><th><code>backend/src/</code></th><td>API, serviços, integrações e workers.</td></tr>
+      <tr><th><code>backend/src/database/data/</code></th><td>Corpus do CDC e catálogo jurídico auxiliar.</td></tr>
+      <tr><th><code>backend/prisma/</code></th><td>Schema e migrações. As cargas iniciais executadas pela aplicação ficam em <code>backend/src/database/seeds/</code>.</td></tr>
+      <tr><th><code>backend/scripts/</code></th><td>Setup, bootstrap, backup e manutenção.</td></tr>
+      <tr><th><code>backend/tests/</code></th><td>Testes e avaliações da IA.</td></tr>
+      <tr><th><code>frontend/src/</code></th><td>Painel de operação e configurações.</td></tr>
+      <tr><th><code>docs/</code></th><td>Documentação técnica de setup, segurança e integrações.</td></tr>
+      <tr><th><code>compose.tests.yml</code></th><td>PostgreSQL descartável para testes de integração.</td></tr>
+      </tbody>
+    </table>
+
+    <aside class="aviso">
+      <h3>Arquivos locais</h3>
+      <p>A instalação cria <strong>.env</strong> e <strong>backend/.env</strong> a partir dos exemplos. O script de backup grava em <strong>.private-backups/</strong>. Mantenha esses arquivos fora do Git.</p>
+    </aside>
+  </section>
+
+  <section class="capitulo" id="configuracao">
+    <header>
+      <p class="identificador">04 / CHATBOT PROCON</p>
+      <h2>Configuração</h2>
+      <p class="subtitulo">Prepare os dois arquivos de ambiente com valores da própria instalação.</p>
+    </header>
+    <pre><code>if (!(Test-Path .env)) { Copy-Item .env.example .env }
+if (!(Test-Path backend/.env)) {
+  Copy-Item backend/.env.example backend/.env
+}</code></pre>
+
+    <h3>.env na raiz</h3>
+        <table>
+      <thead>
+      <tr><th><strong>Variável</strong></th><th><strong>Valor ou origem</strong></th></tr>
+      </thead>
+      <tbody>
+      <tr><th><code>DB_USER / DB_PASS / DB_NAME</code></th><td>Usuário, senha e nome do banco inicializados pelo PostgreSQL.</td></tr>
+      <tr><th><code>PANEL_BIND_HOST</code></th><td>IP em que o painel de desenvolvimento escuta. O padrão <code>127.0.0.1</code> limita o acesso ao host.</td></tr>
+      <tr><th><code>PROCON_SITE_ADDRESS</code></th><td>Nome servido pelo Caddy em produção. Use <code>localhost</code> para teste local ou o domínio autorizado do painel.</td></tr>
+      <tr><th><code>PROCON_BIND_HOST</code></th><td>IP de publicação do Caddy. O padrão <code>127.0.0.1</code> mantém o acesso no host.</td></tr>
+      <tr><th><code>PGADMIN_EMAIL</code></th><td>Conta de acesso opcional ao pgAdmin.</td></tr>
+      <tr><th><code>PGADMIN_PASSWORD</code></th><td>Senha de acesso opcional ao pgAdmin.</td></tr>
+      </tbody>
+    </table>
+
+    <p>Defina <strong>DB_USER</strong>, <strong>DB_PASS</strong> e <strong>DB_NAME</strong>. Substitua os valores iniciais de exemplo. Como o Compose interpola a senha em uma URL, uma senha longa com letras, números, sublinhado e hífen evita caracteres reservados. <strong>PANEL_BIND_HOST=127.0.0.1</strong> restringe o painel ao host. <strong>PGADMIN_EMAIL</strong> e <strong>PGADMIN_PASSWORD</strong> servem ao perfil opcional.</p>
+
+    <h3 class="inicio-pagina">backend/.env</h3>
+
+    <table>
+      <thead>
+      <tr><th><strong>Variável</strong></th><th><strong>Valor ou origem</strong></th></tr>
+      </thead>
+      <tbody>
+      <tr><th><code>PORT / PANEL_ORIGINS</code></th><td>Porta da API (3000) e origens exatas separadas por vírgula. Em desenvolvimento, por exemplo <code>http://localhost:5173</code>. Em produção, use a origem HTTPS do painel, como <code>https://localhost</code> ou <code>https://painel.exemplo.gov.br</code>.</td></tr>
+      <tr><th><code>DATABASE_URL</code></th><td>No host, use credenciais da raiz com o servidor 127.0.0.1:5432. No Compose, a URL injetada com host postgres prevalece.</td></tr>
+      <tr><th><code>DATA_ENCRYPTION_KEY / DATA_LOOKUP_KEY</code></th><td>Chaves distintas em base64, geradas com privacy:setup. Preserve as originais de instalações existentes.</td></tr>
+      <tr><th><code>META_WA_TOKEN / META_PHONE_NUMBER_ID</code></th><td>Token de envio e ID do número comercial do WhatsApp.</td></tr>
+      <tr><th><code>META_VERIFY_TOKEN / META_APP_SECRET</code></th><td>Token escolhido para confirmação GET e App Secret do aplicativo Meta usado nos POSTs.</td></tr>
+      <tr><th><code>OLLAMA_GENERATE_URL / OLLAMA_EMBED_URL</code></th><td>URLs completas, com /api/generate e /api/embeddings.</td></tr>
+      <tr><th><code>OLLAMA_GENERATE_MODEL_NAME</code></th><td>Geração inicial, gemma3:12b no exemplo.</td></tr>
+      <tr><th><code>OLLAMA_EMBEDDING_MODEL_NAME</code></th><td>Encoder da base, bge-m3:latest no exemplo.</td></tr>
+      <tr><th><code>LLM_ENABLE_THINKING</code></th><td>Valor inicial do modo thinking do LLM. Por padrão é desativado (false).</td></tr>
+      <tr><th><code>HUMAN_HANDOFF_ENABLED /</code> <code>HUMAN_HANDOFF_TEST_PHONE</code></th><td>Ativação inicial do chat e filtro opcional de piloto por número remetente, só dígitos com DDI e DDD. Por padrão, a funcionalidade de atendimento virtual pela equipe é desativada.</td></tr>
+      </tbody>
+    </table>
+
+    <p>Exemplo de URL para backup no host: <strong>postgresql://procon_admin:SUA_SENHA@127.0.0.1:5432/procon_db</strong>. Use valores reais apenas no arquivo local protegido ou no gerenciador de segredos.</p>
+  </section>
+
+  <section class="capitulo" id="instalacao">
+    <header>
+      <p class="identificador">05 / CHATBOT PROCON</p>
+      <h2>Instalação</h2>
+      <p class="subtitulo">Configure os arquivos da seção 4 e use o Compose correspondente ao ambiente.</p>
+    </header>
+    <h3>Produção institucional</h3>
+
+    <pre><code>$prod = @('-f', 'docker-compose.prod.yml')
+docker compose @prod run --rm --build --no-deps tools npm run privacy:setup
+docker compose @prod up -d --build
+docker compose @prod run --rm tools
+docker compose @prod ps -a
+docker compose @prod logs --tail=60 migrate backend frontend</code></pre>
+
+    <p>O Compose aguarda o PostgreSQL 16 com pgvector e aplica as migrações no serviço <strong>migrate</strong>, que deve sair com código 0. O backend executa <code>node dist/index.js</code>. O Caddy entrega a compilação do painel e encaminha <code>/api</code> na mesma origem HTTPS. O banco e a API ficam na rede Docker.</p>
+
+    <p>Abra a origem HTTPS da seção 4. Com <code>localhost</code>, o Caddy usa uma autoridade certificadora local. Exporte o certificado raiz pelo comando abaixo e instale-o apenas no repositório de confiança das máquinas autorizadas. Em um domínio público, configure DNS e conectividade para a emissão do certificado.</p>
+
+    <pre><code>docker compose @prod cp frontend:/data/caddy/pki/authorities/local/root.crt ./procon-caddy-root.crt</code></pre>
+
+    <h3>Desenvolvimento local</h3>
+
+    <pre><code>docker compose build backend frontend
+docker compose run --rm --no-deps backend npm run privacy:setup
+docker compose up -d
+docker compose run --rm --no-deps backend sh -c 'npx prisma generate &amp;&amp; npm run auth:setup'</code></pre>
+
+    <p>O backend gera o Prisma Client e aplica as migrações na inicialização. Abra <strong>http://localhost:5173</strong> e confira a API em <strong>http://localhost:3000/health</strong>.</p>
+
+    <h3>Primeira conta e carga de dados</h3>
+
+    <p>O bootstrap interativo solicita usuário de 3 a 64 caracteres e senha de 12 a 128. Cria a primeira conta em uma base sem usuários. A administração cadastra as demais em <strong>Usuários e acessos</strong>. Em ambos os ambientes, o backend cria o menu em uma base vazia e inclui guias de documentos ausentes, preservando edições existentes. A carga do CDC começa em segundo plano, conforme a seção 7.</p>
+
+    <p class="fontes"><a href="https://caddyserver.com/docs/automatic-https">HTTPS automático do Caddy</a></p>
+  </section>
+
+  <section class="capitulo" id="banco-de-dados">
+    <header>
+      <p class="identificador">06 / CHATBOT PROCON</p>
+      <h2>Banco de dados</h2>
+      <p class="subtitulo">As migrações versionam o schema. O volume pgdata conserva os dados entre execuções.</p>
+    </header>
+    <h3>Criação e extensão</h3>
+
+    <p>Na primeira inicialização do volume, a imagem usa <strong>DB_USER</strong>, <strong>DB_PASS</strong> e <strong>DB_NAME</strong> para preparar a instância. Mudanças posteriores nesses valores exigem administração do PostgreSQL. O serviço se chama <strong>postgres</strong> nos dois ambientes. Cada Compose tem seu próprio volume. Para trazer uma base existente à produção, restaure um backup lógico e preserve as chaves originais.</p>
+
+    <p><strong>prisma migrate deploy</strong> aplica as migrações pendentes. Elas incluem a extensão <strong>vector</strong> e a coluna de embeddings de 1.024 dimensões. O backend popula o conteúdo inicial após a preparação do schema. Em produção, acrescente <code>-f docker-compose.prod.yml</code> após <code>docker compose</code> nos comandos abaixo.</p>
+
+    <pre><code>docker compose exec backend npx prisma migrate status
+docker compose exec postgres psql -U procon_admin -d procon_db</code></pre>
+
+    <p>No psql, verifique a extensão e a quantidade de artigos, sem consultar dados de cidadãos. Use <strong>\q</strong> para sair.</p>
+
+    <pre><code>SELECT extversion FROM pg_extension WHERE extname = 'vector';
+SELECT COUNT(*) AS artigos FROM "KnowledgeBase";
+\q</code></pre>
+
+    <h3>Backup no desenvolvimento</h3>
+
+    <p>Execute no host, a partir de <strong>backend/</strong>, com Node, dependências, Docker CLI e o container database em execução. O arquivo <strong>backend/.env</strong> deve identificar o usuário e banco corretos e conter as chaves originais.</p>
+
+    <pre><code>cd backend
+npm ci
+npm run privacy:backup
+npm run privacy:verify-backup
+cd ..</code></pre>
+
+    <p>O script usa <strong>pg_dump</strong> em SQL e grava um arquivo <strong>.sql.enc</strong> na pasta <strong>.private-backups/</strong> da raiz. O ensaio de restauração da seção 12 verifica se a cópia pode ser recuperada. Em produção, use <code>pg_dump</code> no serviço <code>postgres</code> de <code>docker-compose.prod.yml</code> e armazene o backup criptografado.</p>
+
+    <aside class="aviso alerta">
+      <h3>Proteção do volume</h3>
+      <p>Em uma atualização com dados, use migrações, backup e as chaves originais. Comandos como prisma migrate reset e docker compose down -v podem apagar dados. Trate o volume e os backups como dados protegidos.</p>
+    </aside>
+
+    <p class="fontes"><a href="https://www.postgresql.org/docs/current/backup-dump.html">Backup lógico do PostgreSQL</a></p>
+  </section>
+
+  <section class="capitulo" id="modelo-de-ia">
+    <header>
+      <p class="identificador">07 / CHATBOT PROCON</p>
+      <h2>Modelo de IA</h2>
+      <p class="subtitulo">O servidor Ollama atende a dois contratos diferentes: geração de texto e embeddings para a busca.</p>
+    </header>
+    <h3>Instalar e baixar os modelos</h3>
+
+    <p>Instale pelo pacote oficial no Windows ou pelas instruções oficiais da sua distribuição Linux. Inicie o aplicativo ou serviço Ollama. Em uma instalação manual sem serviço ativo, use <strong>ollama serve</strong> no servidor de IA. Execute os comandos abaixo nesse mesmo servidor.</p>
+
+    <pre><code>ollama pull gemma3:12b
+ollama pull bge-m3:latest
+ollama list</code></pre>
+
+    <h3>Conectar ao backend</h3>
+
+    <p>No Docker Desktop, um Ollama executado no host pode ser alcançado por <strong>host.docker.internal</strong>, desde que aceite a conexão e que o firewall permita apenas as origens necessárias. Em servidor separado, use o endereço privado ou HTTPS autorizado. Um túnel do Kaggle pode servir a um piloto controlado com dados de teste. Depois de editar <strong>backend/.env</strong>, siga a seção 11 para aplicar os novos valores.</p>
+
+    <pre><code>OLLAMA_GENERATE_URL="http://host.docker.internal:11434/api/generate"
+OLLAMA_EMBED_URL="http://host.docker.internal:11434/api/embeddings"
+OLLAMA_GENERATE_MODEL_NAME="gemma3:12b"
+OLLAMA_EMBEDDING_MODEL_NAME="bge-m3:latest"
+LLM_ENABLE_THINKING=false</code></pre>
+
+    <p>O cliente de embeddings atual usa <strong>/api/embeddings</strong> com o campo prompt, no formato legado. Garanta que esse endpoint esteja disponível na instância escolhida. Em <strong>Configurações de IA</strong>, um ADMIN pode testar e salvar outro gerador instalado e o thinking mode. A configuração salva tem precedência sobre os valores iniciais de geração do ambiente. Preserve o encoder usado para gerar os vetores do banco.</p>
+
+    <h3>Carga automática do CDC</h3>
+
+    <p>Na inicialização, o backend lê <code>cdcData.json</code> e usa a URL e o modelo de embeddings configurados para preencher os artigos ausentes. Se o Ollama falhar, o painel e o menu ficam disponíveis, os artigos já salvos são preservados e a carga tenta novamente a cada 30 segundos. Aguarde <strong>Carga inicial do CDC verificada</strong> no log antes de testar a conversa livre com base no CDC.</p>
+
+    <p class="fontes"><a href="https://docs.ollama.com/windows">Ollama para Windows</a> <span aria-hidden="true">·</span> <a href="https://docs.ollama.com/linux">Ollama para Linux</a> <span aria-hidden="true">·</span> <a href="https://docs.ollama.com/faq">Perguntas frequentes do Ollama</a></p>
+  </section>
+
+  <section class="capitulo" id="integracoes">
+    <header>
+      <p class="identificador">08 / CHATBOT PROCON</p>
+      <h2>Integrações</h2>
+      <p class="subtitulo">Separe a publicação do webhook da rede que dá acesso ao painel e ao Ollama.</p>
+    </header>
+    <aside class="aviso">
+      <h3>Dois caminhos de rede</h3>
+      <p>O backend faz chamadas ao Ollama para geração e embeddings. A Meta envia eventos do WhatsApp ao webhook do backend. Configure o Ollama pela seção 7 e o webhook pela seção 9.</p>
+    </aside>
+
+    <h3>Configuração da unidade pelo painel</h3>
+
+    <table>
+      <thead>
+      <tr><th><strong>Área</strong></th><th><strong>O que configurar</strong></th></tr>
+      </thead>
+      <tbody>
+      <tr><th><strong>Institucional</strong></th><td>Nome da unidade, endereço, telefone, e-mail, horário divulgado e mensagens de encaminhamento.</td></tr>
+      <tr><th><strong>Disponibilidade</strong></th><td>Horários, capacidade e bloqueios de agendamento presencial.</td></tr>
+      <tr><th><strong>Atendimento humano</strong></th><td>Ative o chat quando houver equipe disponível, defina o expediente semanal e ajuste as mensagens de fila e fora do expediente. Quando o chat está desativado, o bot pode oferecer agendamento presencial e menu.</td></tr>
+      <tr><th><strong>Configurações de IA</strong></th><td>Teste a geração e salve o modelo instalado e o thinking mode, se necessário.</td></tr>
+      </tbody>
+    </table>
+
+  </section>
+
+  <section class="capitulo" id="meta-cloud-api">
+    <header>
+      <p class="identificador">09 / CHATBOT PROCON</p>
+      <h2>Setup e configuração da Meta Cloud API</h2>
+      <p class="subtitulo">Crie o aplicativo, vincule o número institucional e valide o recebimento e o envio de mensagens.</p>
+    </header>
+
+    <div class="etapa-meta">
+      <h3>1. Criar o aplicativo</h3>
+      <p>Entre no Meta for Developers com uma conta autorizada pela instituição. Em <strong>Meus apps → Criar app</strong>, informe nome e e-mail de contato, selecione o caso de uso <strong>Conectar-se com os clientes pelo WhatsApp</strong> e associe o portfólio empresarial da instituição. Depois, abra <strong>Casos de uso → Personalizar → Conectar no WhatsApp</strong>. Use <strong>Etapa 1. Experimente</strong> para enviar a mensagem de teste da Meta a um destinatário autorizado. Esse teste valida o envio pela plataforma.</p>
+      <figure>
+        <div class="captura-meta"><img src="Screenshot_2.png" alt="Painel do aplicativo Meta com o caso de uso do WhatsApp e o menu Publicar."></div>
+        <figcaption>Painel do aplicativo depois de adicionar o caso de uso do WhatsApp.</figcaption>
+      </figure>
+      <p class="fontes"><a href="https://developers.facebook.com/apps/">Painel de aplicativos Meta</a> · <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started">Primeiros passos na Cloud API</a></p>
+    </div>
+
+    <div class="etapa-meta">
+      <h3>2. Vincular o número de atendimento</h3>
+      <p>Em <strong>Etapa 2. Configuração de produção</strong>, escolha ou crie a conta do WhatsApp Business (WABA). Abra <strong>Registre seu número de telefone do WhatsApp → Adicionar novo número</strong>. Informe o perfil e o nome de exibição da unidade e confirme o número pelo método que a Meta oferecer. Guarde separadamente o ID da WABA e a <strong>Identificação do número de telefone</strong>. É esse segundo ID que preenche <code>META_PHONE_NUMBER_ID</code>.</p>
+      <figure>
+        <div class="captura-meta">
+          <img src="Screenshot_4.png" alt="Tela Registrar seu número de telefone do WhatsApp, com a conta comercial, o número e a opção Assinar webhooks.">
+          <span class="ocultar-captura ocultar-waba" aria-hidden="true"></span>
+          <span class="ocultar-captura ocultar-numero" aria-hidden="true"></span>
+          <span class="ocultar-captura ocultar-id-numero" aria-hidden="true"></span>
+        </div>
+        <figcaption>Registro do número institucional e vínculo da conta comercial aos webhooks.</figcaption>
+      </figure>
+    </div>
+
+    <h3>3. Preparar as credenciais do backend</h3>
+    <p>Em <strong>Configurações do negócio → Usuários do sistema</strong>, crie ou selecione um usuário do sistema e atribua a ele o aplicativo e a conta do WhatsApp Business. Gere um token para o aplicativo com <code>whatsapp_business_messaging</code> para envio. Use <code>whatsapp_business_management</code> e <code>business_management</code> conforme as operações de gestão exigidas no fluxo da Meta. Confira a validade do token. Reserve o token temporário da tela da Meta para testes.</p>
+    <table>
+      <thead><tr><th>Variável em <code>backend/.env</code></th><th>Valor</th></tr></thead>
+      <tbody>
+        <tr><th><code>META_PHONE_NUMBER_ID</code></th><td>ID do número comercial vinculado ao aplicativo.</td></tr>
+        <tr><th><code>META_WA_TOKEN</code></th><td>Token de acesso do usuário do sistema usado pelo backend para envio.</td></tr>
+        <tr><th><code>META_APP_SECRET</code></th><td>Segredo em <strong>Configurações do app → Básico</strong>, usado para validar a assinatura dos POSTs.</td></tr>
+        <tr><th><code>META_VERIFY_TOKEN</code></th><td>Valor aleatório criado pela equipe. Repita o mesmo valor no campo de verificação da callback.</td></tr>
+      </tbody>
+    </table>
+    <p>Guarde os valores em local protegido e aplique a atualização do ambiente conforme a seção 11 antes de verificar a callback.</p>
+    <p class="fontes"><a href="https://developers.facebook.com/docs/business-management-apis/system-users/install-apps-and-generate-tokens/">Usuários do sistema e tokens na Meta</a></p>
+
+    <h3 class="inicio-pagina">4. Publicar a rota do webhook com ngrok</h3>
+    <p>Instale o agente na máquina que alcança o serviço local, entre na conta do ngrok e configure o authtoken. Salve o bloco abaixo como <code>ngrok-webhook.yml</code> para restringir o acesso público a <code>/api/webhook</code>. A regra <code>host</code> ajusta o nome recebido pelo Caddy no exemplo local de produção.</p>
+    <pre><code>on_http_request:
+  - expressions:
+      - "req.url.path != '/api/webhook'"
+    actions:
+      - type: deny
+        config:
+          status_code: 404
+  - actions:
+      - type: add-headers
+        config:
+          headers:
+            host: localhost</code></pre>
+    <pre><code>ngrok config add-authtoken SEU_AUTHTOKEN
+
+# Desenvolvimento, com a API em 3000
+ngrok http 3000 --traffic-policy-file ngrok-webhook.yml --inspect=false
+
+# Produção local, com PROCON_SITE_ADDRESS=localhost
+ngrok http https://localhost:443 --traffic-policy-file ngrok-webhook.yml --inspect=false</code></pre>
+    <p>Execute apenas o comando do ambiente escolhido e mantenha o agente ativo. Use o endereço HTTPS exibido pelo ngrok, seguido de <code>/api/webhook</code>. Prefira um domínio estável para manter a callback cadastrada. Se o endereço público mudar, atualize e valide a callback na Meta. Para um Caddy com domínio institucional, ajuste o endereço local de destino e o <code>host</code> da política para corresponder à configuração do Caddy.</p>
+    <p><strong>Outras implantações.</strong> Nginx com domínio próprio e certificado público também funciona quando há entrada HTTPS alcançável pela internet. Em redes atrás de CGNAT, ngrok e Cloudflare Tunnel são opções porque o agente abre conexões de saída. Um proxy público com rota até a rede da unidade também é viável. Em todos os casos, publique somente o webhook, preserve o corpo original e o cabeçalho da assinatura e mantenha o painel na rede autorizada. A equipe do projeto pode ajudar a adaptar a configuração à rede da unidade.</p>
+    <p class="fontes"><a href="https://ngrok.com/docs/start">Instalação do ngrok</a> · <a href="https://ngrok.com/docs/gateway/traffic-policy/actions/deny">Restrição de rotas no ngrok</a> · <a href="https://ngrok.com/docs/gateway/traffic-policy/actions/add-headers">Cabeçalho Host no ngrok</a> · <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html">Proxy Nginx</a> · <a href="https://developers.cloudflare.com/cloudflare-one/faq/cloudflare-tunnels-faq/">Cloudflare Tunnel</a></p>
+
+    <div class="etapa-meta">
+      <h3>5. Verificar e salvar a callback</h3>
+      <p>Na <strong>Etapa 2. Configuração de produção → Configurar webhooks</strong>, preencha <strong>URL de callback</strong> com <code>https://SEU-DOMINIO/api/webhook</code> e <strong>Verificar token</strong> com o valor de <code>META_VERIFY_TOKEN</code>. Clique em <strong>Verificar e salvar</strong>. Nesse GET, o backend devolve o desafio da Meta quando o token confere. Para as notificações POST, o backend valida <code>X-Hub-Signature-256</code> com <code>META_APP_SECRET</code>.</p>
+      <figure>
+        <div class="captura-meta">
+          <img src="Screenshot_1.png" alt="Formulário de configuração de webhooks com os campos URL de callback e Verificar token.">
+          <span class="ocultar-captura ocultar-callback" aria-hidden="true"></span>
+        </div>
+        <figcaption>Campos da callback e do token de verificação no painel Meta.</figcaption>
+      </figure>
+    </div>
+
+    <div class="etapa-meta">
+      <h3>6. Assinar o campo messages e vincular a conta</h3>
+      <p>Em <strong>Campos do webhook</strong>, localize <code>messages</code> e ative a assinatura. Esse campo entrega mensagens recebidas e atualizações de status de envio. Confira também <strong>Assinar webhooks</strong> na conta comercial vinculada ao número, conforme a etapa 2. Se o evento de teste funcionar, mas a mensagem real não chegar, verifique se o aplicativo está inscrito na WABA correta.</p>
+      <figure>
+        <div class="captura-meta"><img src="Screenshot_3.png" alt="Lista de campos de webhook com messages marcado como Assinado."></div>
+        <figcaption>Campo messages assinado no painel Meta.</figcaption>
+      </figure>
+      <p class="fontes"><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview">Eventos de webhook do WhatsApp</a> · <a href="https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/subscribed_apps/">Vínculo do app à conta comercial</a></p>
+    </div>
+
+    <div class="etapa-meta">
+      <h3>7. Verificar a instituição e revisar a publicação</h3>
+      <p>Em <strong>Etapa 3. Verificação da empresa</strong>, encaminhe os documentos institucionais se a Meta exigir verificação ou se ela for necessária para os recursos desejados. Em <strong>Publicar</strong>, resolva as pendências apontadas para a conta e o caso de uso. Testes disparados no painel podem funcionar antes de o aplicativo receber eventos reais. Confira os requisitos de publicação para operar com o número institucional.</p>
+      <figure>
+        <div class="captura-meta"><img src="Screenshot_5.png" alt="Etapa de verificação da empresa no painel Meta com o status Aprovado."></div>
+        <figcaption>Tela de verificação empresarial após a aprovação na Meta.</figcaption>
+      </figure>
+    </div>
+
+    <h3>8. Validar o percurso completo</h3>
+    <p>Use <strong>Teste</strong> em <code>messages</code> para conferir a entrega ao endpoint. Em seguida, envie <strong>menu</strong> pelo WhatsApp a partir de outro número autorizado para o teste. Confira a resposta do bot, a assinatura validada nos logs e o HTTP 200 do webhook. O HTTP 200 confirma o processamento da entrada pela API. Para confirmar a entrega ao cidadão, verifique a resposta no WhatsApp e o status de envio. Depois, com o Ollama e a carga do CDC prontos, teste uma conversa livre com um relato fictício.</p>
+    <p>O WhatsApp permite respostas livres dentro da janela de atendimento de 24 horas, contada a partir da última mensagem do consumidor. Fora dessa janela, o envio pela empresa exige um modelo aprovado pela Meta.</p>
+    <p class="fontes"><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages#customer-service-windows">Janela de atendimento e envio de mensagens</a></p>
+    <aside class="aviso alerta">
+      <h3>Compatibilidade da Graph API</h3>
+      <p>A revisão atual do backend ainda aponta o envio e a consulta de áudio para a Graph API <code>v19.0</code>, já encerrada no calendário da Meta. Antes da implantação institucional, a equipe técnica deve atualizar esses endpoints para uma versão suportada e retestar envio, status e áudio. A versão selecionada no painel de webhooks não altera as URLs do backend.</p>
+    </aside>
+    <p class="fontes"><a href="https://developers.facebook.com/docs/graph-api/changelog/versions/">Calendário oficial de versões da Graph API</a></p>
+  </section>
+
+  <section class="capitulo" id="arquitetura-ia">
+    <header>
+      <p class="identificador">10 / CHATBOT PROCON</p>
+      <h2>Arquitetura da IA e do RAG</h2>
+      <p class="subtitulo">O backend classifica o relato, recupera as fontes do CDC e valida a resposta antes do envio.</p>
+    </header>
+
+    <h3>Classificação e escolha do fluxo</h3>
+    <p>O bot usa a mensagem e os trechos relevantes do histórico após minimizar identificadores conhecidos. Comandos e etapas do menu seguem o fluxo programado. No chat livre, o classificador combina regras para intenções claras e uma saída estruturada do modelo para decidir o próximo passo.</p>
+    <table>
+      <thead><tr><th>Classificação ou intenção</th><th>Ação do sistema</th></tr></thead>
+      <tbody>
+        <tr><th>Consumo com informações suficientes</th><td>Consulta o CDC para preparar uma orientação sobre o relato.</td></tr>
+        <tr><th>Relato ambíguo ou incompleto</th><td>Faz uma pergunta objetiva. Ao atingir o limite de esclarecimentos, oferece atendimento.</td></tr>
+        <tr><th>Agendamento, chat humano ou canal indefinido</th><td>Abre o fluxo de agendamento, oferece a fila de atendimento conforme a configuração da unidade ou pergunta qual canal a pessoa deseja.</td></tr>
+        <tr><th>Informações da unidade, golpe de terceiro e temas fora do escopo</th><td>Usa respostas próprias do fluxo, por exemplo para negociação entre particulares ou tributo de órgão público.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Busca híbrida e geração com fontes</h3>
+    <p>RAG é a geração com apoio de fontes recuperadas. O Ollama transforma a consulta em um vetor e o PostgreSQL com pgvector busca artigos próximos. A busca lexical BM25 também considera termos do relato e palavras-chave do corpus. O backend combina os resultados e entrega ao gerador uma seleção de artigos, referências permitidas e, quando aplicável, regras auxiliares habilitadas sobre diferenças e condições legais.</p>
+
+    <h3>Validação e encaminhamento</h3>
+    <p>O backend confere o formato gerado, as citações e sinais de afirmações sensíveis, como duração, marco inicial de prazo, pagamento e condições de restituição. A verificação considera as fontes recuperadas e os fatos relatados pelo cidadão. Nas respostas fixas do menu, a reescrita é opcional e o texto cadastrado é preservado quando contém prazo legal ou quando a reescrita falha na verificação.</p>
+    <p>Se faltarem fontes relevantes ou o texto trouxer uma afirmação sem suporte suficiente, o bot pode pedir um dado objetivo, usar uma resposta fixa de escopo ou encaminhar para atendimento pelos canais configurados. A mensagem rejeitada é descartada. Em falha técnica, o backend usa uma mensagem de contingência.</p>
+
+    <aside class="aviso">
+      <h3>Papel da equipe</h3>
+      <p>As verificações cobrem situações conhecidas e podem deixar passar erros ou omissões. A equipe do PROCON analisa os fatos e documentos quando o caso precisa de uma orientação formal.</p>
+    </aside>
+  </section>
+
+  <section class="capitulo" id="execucao">
+    <header>
+      <p class="identificador">11 / CHATBOT PROCON</p>
+      <h2>Execução</h2>
+      <p class="subtitulo">Use o arquivo Compose do ambiente instalado para iniciar, parar e aplicar configurações.</p>
+    </header>
+    <h3>Iniciar e conferir</h3>
+
+    <pre><code>docker compose up -d
+docker compose ps
+(Invoke-WebRequest http://localhost:3000/health -UseBasicParsing).StatusCode
+(Invoke-WebRequest http://localhost:5173 -UseBasicParsing).StatusCode</code></pre>
+
+    <p>No desenvolvimento, as duas requisições devem retornar 200. Rotas administrativas retornam 401 sem sessão. Para usar o pgAdmin, preencha as variáveis opcionais e execute <code>docker compose --profile tools up -d pgadmin</code>.</p>
+
+    <table>
+      <thead>
+      <tr><th><strong>Serviço</strong></th><th><strong>Acesso local</strong></th></tr>
+      </thead>
+      <tbody>
+      <tr><th><strong>Painel</strong></th><td>http://localhost:5173</td></tr>
+      <tr><th><strong>API</strong></th><td>http://localhost:3000/health</td></tr>
+      <tr><th><strong>PostgreSQL</strong></th><td>127.0.0.1:5432 no host e postgres:5432 na rede Compose</td></tr>
+      <tr><th><strong>pgAdmin</strong></th><td>http://localhost:5050 quando habilitado</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Operar o ambiente de produção</h3>
+
+    <pre><code>$prod = @('-f', 'docker-compose.prod.yml')
+docker compose @prod up -d
+docker compose @prod ps -a
+docker compose @prod stop</code></pre>
+
+    <p>Com o ambiente em execução, abra o painel e a rota <code>/health</code> na origem HTTPS configurada. <code>stop</code> preserva os volumes. Use <code>up -d</code> para retomar.</p>
+
+    <h3>Aplicar alterações em backend/.env</h3>
+    <pre><code>docker compose restart backend                       # Desenvolvimento
+docker compose @prod up -d --force-recreate backend  # Produção</code></pre>
+    <p>Se alterar a origem do painel, revise também <code>PROCON_SITE_ADDRESS</code> e <code>PANEL_ORIGINS</code>. As configurações gravadas no painel entram em vigor pelo banco.</p>
+
+    <aside class="aviso">
+      <h3>Checklist antes de liberar uso</h3>
+      <p>Confira login, menu do WhatsApp, agenda e, se habilitada, a fila humana. Valide uma orientação livre com o modelo e a base de conhecimento disponíveis.</p>
+    </aside>
+  </section>
+
+  <section class="capitulo" id="manutencao">
+    <header>
+      <p class="identificador">12 / CHATBOT PROCON</p>
+      <h2>Manutenção</h2>
+      <p class="subtitulo">Atualize em janela controlada, verifique as filas e registre o resultado da verificação.</p>
+    </header>
+    <h3>Atualizações</h3>
+
+    <p>Antes de alterar a aplicação ou o banco, faça backup e verifique sua cópia. Interrompa o acesso ao painel e a entrega de eventos à aplicação durante as mudanças. Com a revisão aprovada já no repositório, execute:</p>
+
+    <pre><code># Produção
+docker compose -f docker-compose.prod.yml up -d --build
+
+# Desenvolvimento
+docker compose up -d --build --renew-anon-volumes backend frontend</code></pre>
+
+    <p>O banco usa o volume nomeado <strong>pgdata</strong>. Valide saúde, login e fluxo antes de reabrir o acesso. Para base antiga com dados em claro, consulte o roteiro de conversão e rode a simulação de <strong>privacy:migrate</strong> antes de considerar a aplicação da conversão.</p>
+
+    <h3>Logs e filas</h3>
+
+    <pre><code>docker compose -f docker-compose.prod.yml logs --tail=60 migrate backend frontend
+docker compose -f docker-compose.prod.yml run --rm tools npm run messages:queue -- status</code></pre>
+
+    <p>No desenvolvimento, consulte a fila com <code>docker compose exec backend npm run messages:queue -- status</code>. Revise falhas definitivas e envios incertos antes de usar os comandos <strong>retry</strong> ou <strong>skip</strong> da fila. Repetir uma saída <strong>UNKNOWN</strong> pode duplicar uma mensagem recebida.</p>
+
+    <table>
+      <thead>
+      <tr><th><strong>Sintoma</strong></th><th><strong>Conferência inicial</strong></th></tr>
+      </thead>
+      <tbody>
+      <tr><th><strong>Prisma não inicializado</strong></th><td>Gere o client no volume do backend. Para tabela inexistente, confira as migrações aplicadas.</td></tr>
+      <tr><th><strong>Login ou origem recusada</strong></th><td>Verifique PANEL_ORIGINS, HTTPS e o proxy de /api. Uma instalação com contas usa um ADMIN existente.</td></tr>
+      <tr><th><strong>Webhook 403 ou 503</strong></th><td>403 em POST: App Secret ou assinatura inválida. 503: confira o segredo, a conexão ao banco e as migrações.</td></tr>
+      <tr><th><strong>Webhook 200 e bot sem resposta</strong></th><td>Confira inbox, outbox, credenciais Meta e itens que aguardam revisão.</td></tr>
+      <tr><th><strong>Menu funciona, conversa livre falha</strong></th><td>Confira modelo instalado, URLs do Ollama e carga compatível do CDC.</td></tr>
+      <tr><th><strong>Erro ao ler dados protegidos</strong></th><td>Confira as chaves originais, a integridade da cópia e a situação dos dados legados.</td></tr>
+      </tbody>
+    </table>
+
+    <p class="fontes"><a href="../../docs/setup-e-execucao.md">Guia técnico no repositório</a></p>
+  </section>
+
+  <section class="capitulo" id="backup-restauracao">
+    <header>
+      <p class="identificador">12 / CHATBOT PROCON / CONTINUAÇÃO</p>
+      <h2>Backup e restauração</h2>
+      <p class="subtitulo">Faça um ensaio antes de depender de uma cópia em uma recuperação real.</p>
+    </header>
+    <h3>Rotina de backup</h3>
+
+    <p>Defina frequência e retenção das cópias com a equipe responsável. Use a seção 6. Guarde o arquivo criptografado fora do sistema, as duas chaves originais em custódia separada e a revisão da aplicação.</p>
+
+    <h3>Ensaio de recuperação de um .sql.enc do ambiente local</h3>
+
+    <p>Use uma <strong>instância PostgreSQL isolada</strong>, com pgvector disponível, sem workers e sem webhook. Os comandos abaixo pressupõem que apenas a instância de recuperação é acessível como container <strong>database</strong>. Substitua <strong>procon_admin</strong> pelo usuário de recuperação. A base <strong>procon_restore</strong> deve ser nova e vazia.</p>
+
+    <pre><code>docker exec database createdb -U procon_admin -T template0 procon_restore
+if ($LASTEXITCODE -ne 0) { throw 'A base de teste precisa ser nova.' }
+cd backend
+npm ci
+$env:PROCON_RESTORE_FILE = '../.private-backups/ARQUIVO.sql.enc'
+$env:PROCON_RESTORE_USER = 'procon_admin'</code></pre>
+
+    <p>Forneça as chaves originais em um <strong>backend/.env</strong> protegido ou por injeção de segredos. Em <strong>backend/</strong>, execute para enviar o SQL decifrado diretamente ao psql.</p>
+
+    <pre><code>@'
+import 'dotenv/config';
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { decrypt } from './src/services/privacy/crypto.ts';
+
+const { PROCON_RESTORE_FILE, PROCON_RESTORE_USER } = process.env;
+const sql = decrypt(readFileSync(PROCON_RESTORE_FILE, 'utf8'), 'database-backup');
+const args = ['exec', '-i', 'database', 'psql', '-X', '-q',
+  '-U', PROCON_RESTORE_USER, '-d', 'procon_restore',
+  '--single-transaction', '-v', 'ON_ERROR_STOP=1'];
+const result = spawnSync('docker', args, { input: sql, stdio: ['pipe', 'ignore', 'ignore'] });
+if (result.error || result.status !== 0) throw Error('Restauracao falhou.');
+console.log('SQL restaurado na base de teste.');
+'@ | node --import tsx --input-type=module
+Remove-Item Env:PROCON_RESTORE_FILE,Env:PROCON_RESTORE_USER</code></pre>
+
+    <p>Confirme extensão, migrações, contagens, login e leitura autorizada. Em produção, preserve a instância anterior e revise as filas restauradas antes de liberar os workers.</p>
+
+    <p class="fontes"><a href="https://www.postgresql.org/docs/current/backup-dump.html#BACKUP-DUMP-RESTORE">Restauração de dump SQL</a></p>
+  </section>
+
+  <section class="capitulo" id="seguranca">
+    <header>
+      <p class="identificador">13 / CHATBOT PROCON</p>
+      <h2>Segurança</h2>
+      <p class="subtitulo">Planeje as permissões, a rede e o ciclo de vida dos dados antes de abrir o atendimento ao público.</p>
+    </header>
+    <h3>Rede e exposição</h3>
+
+    <p>Use proxy reverso com TLS, frontend compilado e backend executando o artefato compilado. Configure <strong>NODE_ENV=production</strong> e origens HTTPS exatas em <strong>PANEL_ORIGINS</strong>. Sirva o painel e <strong>/api</strong> na mesma origem para a autenticação. Restrinja o painel a LAN controlada ou VPN e publique à Meta apenas o webhook necessário. Mantenha PostgreSQL, pgAdmin e Ollama em rede privada e bloqueie portas administrativas públicas no firewall.</p>
+
+    <h3>Acesso e credenciais</h3>
+
+    <p>Crie contas individuais e conceda apenas o perfil necessário. Reserve ADMIN para gestão de usuários, políticas e configurações. Use ATTENDANT para as rotinas de atendimento. Troque senhas temporárias no primeiro acesso e revogue contas desligadas. Mantenha os tokens Meta, senhas e chaves de dados em armazenamento controlado e fora do Git. Em instalações com injeção de segredos, o setup aceita <strong>PRIVACY_KEYS_EXTERNAL=1</strong> com as duas chaves já disponíveis. Preserve as chaves originais durante a recuperação.</p>
+
+    <h3>Proteção de dados e LGPD</h3>
+
+    <p>O sistema protege campos pessoais com <strong>AES-256-GCM</strong> e usa <strong>HMAC-SHA256</strong> com chave separada em índices de igualdade. Antes de enviar texto ao Ollama, aplica minimização de identificadores. Esse filtro pode deixar passar dados em texto livre. A instituição deve definir finalidade, base aplicável, acesso, tratamento de solicitações dos titulares e uso de fornecedores, inclusive Meta e hospedagem de IA. Use dados fictícios em testes e pilotos externos sem autorização de tratamento.</p>
+
+    <h3>Retenção de dados</h3>
+
+    <p>Em <strong>Retenção de dados</strong>, um ADMIN pode configurar separadamente histórico de conversas, agendamentos encerrados, recebimentos e saídas. Instalações novas começam com exclusão automática desativada. Campo vazio preserva aquela categoria. Ao ativar e salvar, a rotina pode excluir registros vencidos na próxima verificação. Depois, a execução segue a cadência horária enquanto o backend estiver ativo.</p>
+
+    <aside class="aviso alerta">
+      <h3>Antes de ativar</h3>
+      <p>A exclusão é real. A equipe responsável deve definir e autorizar os prazos, revisar pendências e manter política própria para cópias, logs e arquivos derivados. Mensagens pendentes ou com resultado incerto podem permanecer até a resolução.</p>
+    </aside>
+
+    <p class="fontes"><a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm">LGPD - texto oficial</a> <span aria-hidden="true">·</span> <a href="https://github.com/InovatechLabs/chatbot-procon/blob/53669bc/docs/protecao-dados.md">Proteção de dados no projeto</a></p>
+  </section>
+</main>
+</body>
+</html>
