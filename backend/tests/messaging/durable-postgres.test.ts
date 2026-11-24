@@ -32,7 +32,7 @@ test('mensagens duráveis: deduplicação, rollback, retomada, ordenação e fal
       assert.equal(receipt.state, 'DONE'); assert.equal(receipt.payload, null);
       const state = await prisma.userSession.findFirstOrThrow();
       assert.equal(decodeSession(state).snapshot.state.kind, 'POST_ANSWER');
-      assert.equal(await prisma.outgoingMessage.count(), 2, 'aviso inicial e resposta gravados, sem envio de rede');
+      assert.equal(await prisma.outgoingMessage.count(), 1, 'turno rápido grava só a resposta, sem envio de rede');
       await persistIncoming([message('same', 'Minha loja não entregou')]);
       assert.equal(await new DurableInbox(options).runOne(), false); assert.equal(turns, 1);
       const raw = await prisma.$queryRaw<{ phoneNumber: string; payload: string }[]>`SELECT "phoneNumber", "payload" FROM "OutgoingMessage" LIMIT 1`;
@@ -40,11 +40,10 @@ test('mensagens duráveis: deduplicação, rollback, retomada, ordenação e fal
       let sent = 0;
       const sender = async () => { sent++; return { messages: [{ id: `sent-${sent}` }] }; };
       await Promise.all([new DurableOutbox(sender).runOne(), new DurableOutbox(sender).runOne()]);
-      // A segunda só pode ser enviada depois da confirmação da primeira.
-      await new DurableOutbox(sender).runOne();
-      assert.equal(sent, 2);
+      assert.equal(await new DurableOutbox(sender).runOne(), false);
+      assert.equal(sent, 1);
       const delivered = await prisma.outgoingMessage.findMany({ where: { state: 'SENT' }, select: { payload: true } });
-      assert.equal(delivered.length, 2); assert.ok(delivered.every(row => row.payload === null));
+      assert.equal(delivered.length, 1); assert.equal(delivered[0]!.payload, null);
     });
 
     await t.test('falha após reserva reverte reserva, sessão e saída; nova instância retoma uma vez', async () => {

@@ -51,7 +51,7 @@ const pendingText = (scheduledAt: Date, institution: Institution) => `Você já 
 export function createConversationHandler(overrides: Partial<typeof defaults> = {}) {
   const d = { ...defaults, ...overrides };
   // A fila do webhook serializa os acessos a esta função por telefone.
-  return async function handleMessage(message: IncomingMessage, hasNewerText: () => Promise<boolean> = async () => false, turnGeneration?: GenerationSettings) {
+  return async function handleMessage(message: IncomingMessage, hasNewerText: () => Promise<boolean> = async () => false, turnGeneration?: GenerationSettings, onAnswerStart?: () => void) {
     if (message.type === 'reaction') return;
     const phone = message.from;
     const institution = await readInstitution(d.db);
@@ -200,10 +200,9 @@ export function createConversationHandler(overrides: Partial<typeof defaults> = 
       }
     }
     const answer = async (text: string) => {
-      const entering = !s.isChat;
       const count = clarificationRounds(flow.state);
       await update({ kind: 'FREE_CHAT', clarifications: count });
-      if (entering && !allowHandoff) await say('Irei analisar sua dúvida. Para voltar às opções, digite *menu*.');
+      onAnswerStart?.();
 
       let result: RagResult;
       try {

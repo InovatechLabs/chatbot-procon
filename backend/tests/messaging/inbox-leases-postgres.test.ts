@@ -160,8 +160,40 @@ test('inbox: leases, fencing, CAS e trabalho externo sem transação', { skip: !
       }
       await prisma.messageReceipt.updateMany({ data: { availableAt: new Date(0) } });
       assert.equal(await new DurableInbox(options).runOne(), true);
-      assert.equal(await prisma.outgoingMessage.count(), 2); assert.equal(await prisma.userSession.count(), 1);
-      assert.equal(await new DurableInbox(options).runOne(), false); assert.equal(await prisma.outgoingMessage.count(), 2);
+      assert.equal(await prisma.outgoingMessage.count(), 1); assert.equal(await prisma.userSession.count(), 1);
+      assert.equal(await new DurableInbox(options).runOne(), false); assert.equal(await prisma.outgoingMessage.count(), 1);
+    });
+
+    await t.test('turno lento publica um aviso antes da resposta, sem segurar a transação', async () => {
+      await clear(); await persistIncoming([message('processing-notice')]);
+      const started = gate(), finish = gate();
+      const running = new DurableInbox({ canGroup: async () => false, handle: createConversationHandler({
+        answer: async () => {
+          await externalWork('processando', async () => { started.release(); await finish.promise; });
+          await externalWork('segunda chamada', async () => {});
+          return { tipoResposta: 'orientacao_final', artigo: null, texto: 'Orientação concluída.' };
+        },
+      }) }).runOne();
+      try {
+        await reached(started.promise);
+        const receipt = await prisma.messageReceipt.findFirstOrThrow();
+        assert.equal(await prisma.outgoingMessage.count(), 0);
+        for (let attempt = 0; attempt < 90; attempt++) {
+          if (await prisma.outgoingMessage.count({ where: { receiptId: receipt.id } })) break;
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        const notice = await prisma.outgoingMessage.findFirstOrThrow();
+        assert.ok(notice.createdAt.getTime() - receipt.createdAt.getTime() >= 3900);
+        assert.equal(JSON.parse(notice.payload!).text.body, 'Estou processando sua mensagem. Por favor aguarde.');
+        assert.equal((await prisma.messageReceipt.findUniqueOrThrow({ where: { id: receipt.id } })).state, 'PROCESSING');
+        await noOpenTransaction();
+        finish.release();
+        assert.equal(await running, true);
+        const outputs = await prisma.outgoingMessage.findMany({ orderBy: { sequence: 'asc' } });
+        assert.deepEqual(outputs.map(row => row.id).slice(0, 1), [notice.id]);
+        assert.equal(outputs.length, 2);
+        assert.equal(JSON.parse(outputs[1]!.payload!).interactive.body.text, 'Orientação concluída.');
+      } finally { finish.release(); await running; }
     });
 
     await t.test('lote abandonado é retomado inteiro; esgotamento por quedas vai para DEAD', async () => {
@@ -226,7 +258,7 @@ test('inbox: leases, fencing, CAS e trabalho externo sem transação', { skip: !
         if (serverError) throw serverError;
         assert.deepEqual(requests, ['classification', 'embedding', 'generation'], 'nenhuma chamada ao modelo é repetida nas preparações');
         assert.equal(decodeSession(await prisma.userSession.findFirstOrThrow()).snapshot.state.kind, 'POST_ANSWER');
-        assert.equal(await prisma.outgoingMessage.count(), 2); assert.equal((await prisma.messageReceipt.findFirstOrThrow()).state, 'DONE');
+        assert.equal(await prisma.outgoingMessage.count(), 1); assert.equal((await prisma.messageReceipt.findFirstOrThrow()).state, 'DONE');
         await clear(); requests.length = 0;
         const { generateOrientativeResponse } = await import('../../src/services/llm/llmService.js');
         await persistIncoming([message('menu-rewrite')]);

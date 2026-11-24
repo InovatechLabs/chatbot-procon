@@ -7,7 +7,7 @@ import { withMessageSender } from './outgoingContext.js';
 import { queueOutgoing, retryDelay } from './durableMessages.js';
 import { ExternalWorkRequired, withExternalWorkCache } from './externalWork.js';
 import type { ExternalWorkCache } from './externalWork.js';
-import { handoffInScope } from '../conversation/handoff.js';
+import { handoffInScope, waitingForHuman } from '../conversation/handoff.js';
 import { readHandoffSettings } from '../conversation/handoffSettings.js';
 import { isHumanRequest, normalize } from '../../utils/intents/intents.js';
 import { readGeneration, type GenerationSettings } from '../ollama/settings.js';
@@ -15,6 +15,8 @@ import { readGeneration, type GenerationSettings } from '../ollama/settings.js';
 const LEASE_MS = 60_000;
 const MAX_ATTEMPTS = 5;
 const TURN_BUDGET_MS = 300_000;
+const PROCESSING_NOTICE_DELAY_MS = 4_000;
+const PROCESSING_NOTICE = 'Estou processando sua mensagem. Por favor aguarde.';
 class LeaseLost extends Error { constructor() { super('LeaseLost'); this.name = 'LeaseLost'; } }
 class SessionConflict extends Error { constructor() { super('SessionConflict'); this.name = 'SessionConflict'; } }
 class InboxWorkError extends Error { constructor(name: string) { super(name); this.name = name; } }
@@ -27,7 +29,7 @@ async function phoneLock(phoneLookup: string) {
   return rows[0]?.locked === true;
 }
 export interface DurableInboxOptions {
-  handle: (message: IncomingMessage, hasNewerText: () => Promise<boolean>, generation: GenerationSettings) => Promise<void>;
+  handle: (message: IncomingMessage, hasNewerText: () => Promise<boolean>, generation: GenerationSettings, onAnswerStart: () => void) => Promise<void>;
   canGroup: (message: IncomingMessage) => Promise<boolean>;
   debounceMs?: number;
 }
@@ -90,6 +92,23 @@ export class DurableInbox {
     heartbeat.unref();
     const cache: ExternalWorkCache = new Map();
     const deadline = Date.now() + TURN_BUDGET_MS;
+    let answerStarted = false;
+    let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+    let notice: Promise<void> | undefined;
+    const notifyProcessing = async () => {
+      await inDatabaseTransaction(async () => {
+        const owned = await prisma.$queryRaw<{ id: string }[]>`
+          SELECT "id" FROM "MessageReceipt" WHERE "id" = ${claim.first.id} AND "leaseToken" = ${claim.token}
+          AND "state" = 'PROCESSING' AND "leaseUntil" > NOW() FOR UPDATE SKIP LOCKED`;
+        if (!owned.length) return;
+        const phone = claim.first.phoneNumber;
+        if (await prisma.messageReceipt.findFirst({ where: { phoneNumber: phone, sequence: { gt: claim.batch.at(-1)!.sequence }, state: 'PENDING' }, select: { id: true } })) return;
+        if (handoffInScope(phone) && await waitingForHuman(prisma, phone)) return;
+        // A mesma entrada pode ser retomada após uma falha. Uma saída já persistida encerra o aviso.
+        if (await prisma.outgoingMessage.findFirst({ where: { receiptId: claim.first.id }, select: { id: true } })) return;
+        await queueOutgoing({ messaging_product: 'whatsapp', recipient_type: 'individual', to: phone, type: 'text', text: { body: PROCESSING_NOTICE } }, claim.first.id);
+      });
+    };
     try {
       if (!claim.first.payload || claim.batch.some(row => !row.payload)) throw new InboxWorkError('MissingPayload');
       const message = JSON.parse(claim.first.payload) as IncomingMessage;
@@ -117,7 +136,8 @@ export class DurableInbox {
               if (handoffInScope(incoming.from) && incoming.type === 'text' && isHumanRequest(normalize(incoming.text?.body ?? ''))
                 && (await readHandoffSettings(prisma)).enabled) return true;
               return canDebounce(incoming) && await this.options.canGroup(incoming);
-            }, generation)));
+            }, generation, () => { answerStarted = true; })));
+            clearTimeout(noticeTimer);
             const finished = await prisma.messageReceipt.updateMany({ where: { id: { in: claim.ids }, state: 'PROCESSING', leaseToken: claim.token, leaseUntil: { gt: new Date() } }, data: { state: 'DONE', payload: null, processedAt: new Date(), lastError: null, leaseToken: null, leaseUntil: null } });
             if (finished.count !== claim.ids.length) throw new LeaseLost();
             return true;
@@ -125,6 +145,14 @@ export class DurableInbox {
         } catch (error) {
           if (!(error instanceof ExternalWorkRequired)) throw error;
           // A transação anterior já sofreu rollback; espera sem conexão reservada.
+          if (answerStarted && !noticeTimer) {
+            noticeTimer = setTimeout(() => {
+              notice = notifyProcessing().catch(failure => {
+                console.warn('Falha ao preparar aviso de processamento:', failure instanceof Error ? failure.name : 'erro');
+              });
+            }, Math.max(0, claim.first.createdAt.getTime() + PROCESSING_NOTICE_DELAY_MS - Date.now()));
+            noticeTimer.unref();
+          }
           let timer: ReturnType<typeof setTimeout> | undefined;
           try {
             await Promise.race([error.resolve(cache), new Promise<never>((_, reject) => {
@@ -132,6 +160,7 @@ export class DurableInbox {
               timer.unref();
             })]);
           } finally { if (timer) clearTimeout(timer); }
+          await notice;
         }
       }
       throw new InboxWorkError('ExternalWorkPassLimit');
@@ -143,6 +172,11 @@ export class DurableInbox {
         state: claim.first.attempts + 1 >= MAX_ATTEMPTS ? 'DEAD' : 'PENDING', availableAt: new Date(Date.now() + retryDelay(claim.first.attempts + 1)), lastError: reason, leaseToken: null, leaseUntil: null,
       } });
       return false;
-    } finally { clearInterval(heartbeat); cache.clear(); }
+    } finally {
+      clearTimeout(noticeTimer);
+      await notice;
+      clearInterval(heartbeat);
+      cache.clear();
+    }
   }
 }
